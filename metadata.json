@@ -1,0 +1,6 @@
+{
+  "name": "Dragon Drift",
+  "description": "A serene, mobile-first one-button flight game. Hold to rise, release to sink, collect spirit orbs, match harmony trios, and grow a celestial Chinese dragon across a shifting sky.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

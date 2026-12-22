@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#161433</color>
+    <color name="dragon_night">#161433</color>
+    <color name="colorPrimary">#161433</color>
+    <color name="colorPrimaryDark">#0E0C24</color>
+    <color name="colorAccent">#FFD98A</color>
+</resources>
