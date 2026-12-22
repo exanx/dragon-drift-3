@@ -10,7 +10,7 @@ import {
   sampleTrail,
   stepSimulation,
 } from './rules';
-import { DRAGON_MAX_Y, DRAGON_MIN_Y, MAX_LIVES, MAGNET_DURATION_TICKS } from './types';
+import { DRAGON_MAX_Y, DRAGON_MIN_Y, DRAGON_SKINS, MAX_LIVES, MAGNET_DURATION_TICKS } from './types';
 
 test('hold rises and release sinks while respecting vertical bounds', () => {
   const s = createInitialState({ mode: 'classic', bestScore: 0, seed: 42 });
@@ -173,6 +173,24 @@ test('skin unlock thresholds and run snapshot behave accurately', () => {
   assert.equal(isSkinUnlocked('jade', 25), true);
   assert.equal(getNewlyUnlockedSkin(20, 30), 'jade');
   assert.equal(getNewlyUnlockedSkin(26, 35), null);
+
+  const classicMaxCost = Math.max(...DRAGON_SKINS.filter((s) => s.tier === 'classic').map((s) => s.unlockLight));
+  const mythics = DRAGON_SKINS.filter((s) => s.tier === 'mythic');
+  assert.equal(mythics.length, 14);
+  for (let i = 0; i < mythics.length; i++) {
+    const skin = mythics[i];
+    assert.ok(skin.unlockLight > classicMaxCost, `${skin.id} should cost more than regular coats`);
+    assert.notEqual(skin.shape, 'classic', `${skin.id} should use a non-classic shape`);
+    if (i > 0) {
+      assert.ok(skin.unlockLight > mythics[i - 1].unlockLight, `${skin.id} cost should ascend smoothly`);
+    }
+  }
+  assert.equal(isSkinUnlocked('sun_phoenix', 149), false);
+  assert.equal(isSkinUnlocked('sun_phoenix', 150), true);
+  assert.equal(isSkinUnlocked('eclipse_sovereign', 399), false);
+  assert.equal(isSkinUnlocked('eclipse_sovereign', 400), true);
+  assert.equal(isSkinUnlocked('prismatic_celestial', 1499), false);
+  assert.equal(isSkinUnlocked('prismatic_celestial', 1500), true);
 
   const s = createInitialState({ mode: 'classic', bestScore: 15, seed: 1 });
   s.score = 22;

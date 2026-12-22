@@ -113,14 +113,14 @@ test('scene transitions smoothly interpolate across stage and full day-night cyc
   assert.equal(getActiveBiome(0, 42.5, true).skyIndex, getActiveBiome(0, 42.5, false).skyIndex, 'title and play share starting sky');
 });
 
-test('each realm lasts at least 90 seconds and all 40 realms strictly alternate culture and nature', () => {
+test('each realm lasts at least 90 seconds and all 50 realms strictly alternate culture and nature', () => {
   assert.ok(
     STAGE_DURATION_TICKS >= 5400,
     `expected STAGE_DURATION_TICKS >= 5400 (90s at 60fps), got ${STAGE_DURATION_TICKS}`
   );
-  assert.equal(CULTURAL_REALMS.length, 24);
-  assert.equal(NATURAL_INTERLUDES.length, 16);
-  assert.equal(ARCHITECTURE_THEMES.length, 40);
+  assert.equal(CULTURAL_REALMS.length, 30);
+  assert.equal(NATURAL_INTERLUDES.length, 20);
+  assert.equal(ARCHITECTURE_THEMES.length, 50);
 
   for (const id of [
     'battleground',
@@ -133,6 +133,12 @@ test('each realm lasts at least 90 seconds and all 40 realms strictly alternate 
     'medieval_fort',
     'farmland_crops',
     'viking_harbor',
+    'himalayan_monasteries',
+    'bosphorus_domes',
+    'venetian_lagoon',
+    'moroccan_kasbah',
+    'polynesian_atoll',
+    'mekong_village',
     'misty_swamp',
     'red_dunes',
     'volcanic_caldera',
@@ -141,6 +147,10 @@ test('each realm lasts at least 90 seconds and all 40 realms strictly alternate 
     'bamboo_forest',
     'archipelago',
     'cactus_desert',
+    'salt_flats',
+    'redwood_forest',
+    'basalt_stacks',
+    'northern_taiga',
   ] as const) {
     assert.ok(ARCHITECTURE_THEMES.includes(id), `expected realm ${id} to be registered`);
   }
@@ -149,7 +159,7 @@ test('each realm lasts at least 90 seconds and all 40 realms strictly alternate 
   assert.equal(stage0.id, 'pagoda');
   assert.equal(stage0.isNature, false);
 
-  for (let stage = 0; stage < 52; stage++) {
+  for (let stage = 0; stage < 64; stage++) {
     const realm = getRealmForStage(stage, 123.4);
     assert.equal(
       realm.isNature,
@@ -162,13 +172,13 @@ test('each realm lasts at least 90 seconds and all 40 realms strictly alternate 
   for (let i = 0; i < CULTURAL_REALMS.length; i++) {
     seenCultures.add(getRealmForStage((i + 1) * 2, 123.4).id);
   }
-  assert.equal(seenCultures.size, 24, 'every cultural realm should appear once per full cultural deck');
+  assert.equal(seenCultures.size, 30, 'every cultural realm should appear once per full cultural deck');
 
   const seenNature = new Set<string>();
   for (let i = 0; i < NATURAL_INTERLUDES.length; i++) {
     seenNature.add(getRealmForStage(i * 2 + 1, 123.4).id);
   }
-  assert.equal(seenNature.size, 16, 'every natural interlude should appear once per full nature deck');
+  assert.equal(seenNature.size, 20, 'every natural interlude should appear once per full nature deck');
 
   assert.notEqual(
     getRealmForStage(0, 123.4).id,

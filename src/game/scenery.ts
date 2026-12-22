@@ -26,10 +26,18 @@ export type TerrainStyle =
   | 'marsh'
   | 'islands'
   | 'desert_mesa'
-  | 'farmland';
+  | 'farmland'
+  | 'himalaya'
+  | 'bosphorus'
+  | 'lagoon'
+  | 'kasbah_hills'
+  | 'salt_flats'
+  | 'redwoods'
+  | 'basalt_coast'
+  | 'taiga';
 
 export type ArchitectureTheme =
-  // 24 Cultural & Landmark Realms
+  // 30 Cultural & Landmark Realms
   | 'pagoda'
   | 'bamboo'
   | 'shrine'
@@ -54,7 +62,13 @@ export type ArchitectureTheme =
   | 'medieval_fort'
   | 'farmland_crops'
   | 'viking_harbor'
-  // 16 Pure Natural Interludes (shown between every culture)
+  | 'himalayan_monasteries'
+  | 'bosphorus_domes'
+  | 'venetian_lagoon'
+  | 'moroccan_kasbah'
+  | 'polynesian_atoll'
+  | 'mekong_village'
+  // 20 Pure Natural Interludes (shown between every culture)
   | 'ocean_dolphins'
   | 'african_savanna'
   | 'blank_desert'
@@ -70,7 +84,11 @@ export type ArchitectureTheme =
   | 'autumn_valley'
   | 'bamboo_forest'
   | 'archipelago'
-  | 'cactus_desert';
+  | 'cactus_desert'
+  | 'salt_flats'
+  | 'redwood_forest'
+  | 'basalt_stacks'
+  | 'northern_taiga';
 
 export interface RealmDef {
   id: ArchitectureTheme;
@@ -236,6 +254,12 @@ export const CULTURAL_REALMS: readonly RealmDef[] = [
   { id: 'medieval_fort', terrain: 'rolling', name: 'Stone Fort', isNature: false },
   { id: 'farmland_crops', terrain: 'farmland', name: 'Golden Farmlands', isNature: false },
   { id: 'viking_harbor', terrain: 'fjord', name: 'Nordic Harbor', isNature: false },
+  { id: 'himalayan_monasteries', terrain: 'himalaya', name: 'Himalayan Monasteries', isNature: false },
+  { id: 'bosphorus_domes', terrain: 'bosphorus', name: 'Bosphorus Domes', isNature: false },
+  { id: 'venetian_lagoon', terrain: 'lagoon', name: 'Venetian Lagoon', isNature: false },
+  { id: 'moroccan_kasbah', terrain: 'kasbah_hills', name: 'Moroccan Kasbah', isNature: false },
+  { id: 'polynesian_atoll', terrain: 'islands', name: 'Polynesian Atoll Village', isNature: false },
+  { id: 'mekong_village', terrain: 'marsh', name: 'Mekong Stilt Village', isNature: false },
 ];
 
 export const NATURAL_INTERLUDES: readonly RealmDef[] = [
@@ -255,6 +279,10 @@ export const NATURAL_INTERLUDES: readonly RealmDef[] = [
   { id: 'bamboo_forest', terrain: 'terraced', name: 'Bamboo Forest', isNature: true },
   { id: 'archipelago', terrain: 'islands', name: 'Island Archipelago', isNature: true },
   { id: 'cactus_desert', terrain: 'desert_mesa', name: 'Cactus Desert', isNature: true },
+  { id: 'salt_flats', terrain: 'salt_flats', name: 'Mirror Salt Flats', isNature: true },
+  { id: 'redwood_forest', terrain: 'redwoods', name: 'Giant Redwood Forest', isNature: true },
+  { id: 'basalt_stacks', terrain: 'basalt_coast', name: 'Basalt Sea Stacks', isNature: true },
+  { id: 'northern_taiga', terrain: 'taiga', name: 'Northern Taiga', isNature: true },
 ];
 
 export const REALM_DEFS: readonly RealmDef[] = [...CULTURAL_REALMS, ...NATURAL_INTERLUDES];

@@ -223,38 +223,55 @@ export function CoatModal({ selected, highestLight, onSelect, onClose }: CoatMod
           </button>
         </div>
 
-        <div className="mt-2 divide-y divide-[#ffd98a]/12 overflow-y-auto">
-          {DRAGON_SKINS.map((skin) => {
-            const unlocked = isSkinUnlocked(skin.id, highestLight);
-            const isActive = skin.id === selected;
+        <div className="mt-2 overflow-y-auto pr-0.5">
+          {(['classic', 'mythic'] as const).map((tier) => {
+            const tierSkins = DRAGON_SKINS.filter((s) => s.tier === tier);
             return (
-              <button
-                key={skin.id}
-                type="button"
-                disabled={!unlocked}
-                onClick={() => {
-                  onSelect(skin.id);
-                  onClose();
-                }}
-                className="w-full min-h-[64px] px-2.5 py-2.5 rounded-xl flex items-center gap-3.5 text-left transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-                style={{
-                  backgroundColor: isActive ? 'rgba(255, 217, 138, 0.14)' : 'transparent',
-                }}
-              >
-                <DragonSwatch skin={skin} />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-bold text-[#fff8ec] truncate">{skin.name}</div>
-                  <div className="text-xs text-[#ffe6bc]/72 mt-0.5">
-                    {unlocked ? (isActive ? 'Equipped' : 'Unlocked') : `Reach ${skin.unlockLight} Light`}
+              <div key={tier} className={tier === 'mythic' ? 'mt-3 pt-3 border-t border-[#ffd98a]/22' : ''}>
+                {tier === 'mythic' && (
+                  <div className="px-2.5 pb-1.5 flex items-baseline justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#ffd98a]">
+                      Mythic Forms
+                    </span>
+                    <span className="text-[11px] text-[#ffe6bc]/60">Unique shapes</span>
                   </div>
-                </div>
-                {isActive && (
-                  <span
-                    className="w-2.5 h-2.5 rounded-full bg-[#ffd98a] shrink-0 mr-1"
-                    aria-hidden="true"
-                  />
                 )}
-              </button>
+                <div className="divide-y divide-[#ffd98a]/12">
+                  {tierSkins.map((skin) => {
+                    const unlocked = isSkinUnlocked(skin.id, highestLight);
+                    const isActive = skin.id === selected;
+                    return (
+                      <button
+                        key={skin.id}
+                        type="button"
+                        disabled={!unlocked}
+                        onClick={() => {
+                          onSelect(skin.id);
+                          onClose();
+                        }}
+                        className="w-full min-h-[64px] px-2.5 py-2.5 rounded-xl flex items-center gap-3.5 text-left transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                        style={{
+                          backgroundColor: isActive ? 'rgba(255, 217, 138, 0.14)' : 'transparent',
+                        }}
+                      >
+                        <DragonSwatch skin={skin} />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-bold text-[#fff8ec] truncate">{skin.name}</div>
+                          <div className="text-xs text-[#ffe6bc]/72 mt-0.5">
+                            {unlocked ? (isActive ? 'Equipped' : 'Unlocked') : `Reach ${skin.unlockLight} Light`}
+                          </div>
+                        </div>
+                        {isActive && (
+                          <span
+                            className="w-2.5 h-2.5 rounded-full bg-[#ffd98a] shrink-0 mr-1"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
         </div>

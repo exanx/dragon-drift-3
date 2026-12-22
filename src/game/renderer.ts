@@ -110,6 +110,7 @@ const FAR_TERRAIN_BLEND_SPAN = 420; // Wide spatial blend for serene, gradual ho
 const SPIRE_STEP = 86;
 const FJORD_STEP = 112;
 const ANDES_STEP = 96;
+const HIMALAYA_STEP = 94;
 
 function smooth01(t: number): number {
   const c = Math.max(0, Math.min(1, t));
@@ -117,6 +118,91 @@ function smooth01(t: number): number {
 }
 
 function sampleTerrainY(worldX: number, style: TerrainStyle, seed: number): number {
+  if (style === 'himalaya') {
+    // Sweeping jagged Himalayan ridge line with soaring asymmetric snow peaks
+    const f = worldX / HIMALAYA_STEP;
+    const i = Math.floor(f);
+    const u = f - i;
+    const skew = 0.42 + seededRand(i, 13, seed) * 0.16;
+    const dist = u < skew ? (skew - u) / skew : (u - skew) / (1 - skew);
+    const peak = Math.pow(Math.max(0, 1 - dist), 0.88);
+    const shoulder = Math.sin(u * Math.PI * 3 + i) * 7 * (1 - peak);
+    const h = 96 + seededRand(i, 1, seed) * 126;
+    const ridgeBase = 514 - (0.5 + 0.5 * Math.sin(worldX * 0.008 + seed * 0.21)) * 16;
+    return ridgeBase - peak * h + shoulder;
+  }
+  if (style === 'bosphorus') {
+    // Gentle rolling strait shores arching calmly above the Bosphorus channel
+    const w1 = (0.5 + 0.5 * Math.sin(worldX * 0.0072 + seed * 0.17)) * 42;
+    const w2 = (0.5 + 0.5 * Math.cos(worldX * 0.018 + seed * 0.29)) * 16;
+    return 534 - w1 - w2;
+  }
+  if (style === 'lagoon') {
+    // Very low distant Venetian barrier islands hugging a calm mirrored lagoon
+    const step = 200;
+    const f = worldX / step;
+    const i = Math.floor(f);
+    const u = f - i;
+    const hasBank = seededRand(i, 29, seed) > 0.34;
+    const mound = hasBank ? Math.pow(Math.max(0, 1 - Math.abs(u - 0.5) / 0.42), 1.6) : 0;
+    const h = 14 + seededRand(i, 1, seed) * 20;
+    return 552 - mound * h;
+  }
+  if (style === 'kasbah_hills') {
+    // Dry terraced Atlas foothills and broad desert ridges
+    const step = 148;
+    const f = worldX / step;
+    const i = Math.floor(f);
+    const u = f - i;
+    let ridge = 0;
+    if (u >= 0.26 && u <= 0.74) ridge = 1;
+    else if (u > 0.08 && u < 0.26) ridge = smooth01((u - 0.08) / 0.18);
+    else if (u > 0.74 && u < 0.92) ridge = smooth01((0.92 - u) / 0.18);
+    const h = 34 + seededRand(i, 1, seed) * 58;
+    const base = 524 - (0.5 + 0.5 * Math.sin(worldX * 0.01 + seed * 0.19)) * 12;
+    return base - ridge * h;
+  }
+  if (style === 'salt_flats') {
+    // Vast glass-flat horizon with rare whisper-low distant volcanic domes
+    const step = 280;
+    const f = worldX / step;
+    const i = Math.floor(f);
+    const u = f - i;
+    const hasPeak = seededRand(i, 41, seed) > 0.62;
+    const dome = hasPeak ? Math.pow(Math.max(0, 1 - Math.abs(u - 0.5) / 0.3), 1.8) : 0;
+    const h = 14 + seededRand(i, 1, seed) * 24;
+    return 558 - dome * h;
+  }
+  if (style === 'redwoods') {
+    // Soft undulating coastal ridge behind giant vertical redwood trunks
+    const w1 = (0.5 + 0.5 * Math.sin(worldX * 0.009 + seed * 0.14)) * 38;
+    const w2 = (0.5 + 0.5 * Math.cos(worldX * 0.024 + seed * 0.31)) * 18;
+    const w3 = (0.5 + 0.5 * Math.sin(worldX * 0.052 - seed * 0.2)) * 8;
+    return 526 - w1 - w2 - w3;
+  }
+  if (style === 'basalt_coast') {
+    // Stepped angular headland cliffs and stark vertical sea stacks
+    const step = 126;
+    const f = worldX / step;
+    const i = Math.floor(f);
+    const u = f - i;
+    const hasStack = seededRand(i, 43, seed) > 0.28;
+    let stack = 0;
+    if (hasStack) {
+      if (u >= 0.28 && u <= 0.72) stack = 1;
+      else if (u > 0.19 && u < 0.28) stack = smooth01((u - 0.19) / 0.09);
+      else if (u > 0.72 && u < 0.81) stack = smooth01((0.81 - u) / 0.09);
+    }
+    const notch = seededRand(i, 47, seed) > 0.5 ? 0.78 : 1;
+    const h = 58 + seededRand(i, 1, seed) * 86;
+    return 548 - stack * notch * h;
+  }
+  if (style === 'taiga') {
+    // Calm rolling subarctic hills fading into wide tundra horizons
+    const w1 = (0.5 + 0.5 * Math.sin(worldX * 0.0068 + seed * 0.23)) * 34;
+    const w2 = (0.5 + 0.5 * Math.cos(worldX * 0.017 - seed * 0.19)) * 14;
+    return 534 - w1 - w2;
+  }
   if (style === 'islands') {
     // Low calm ocean broken by irregularly spaced distant volcanic island humps
     const step = 190;
@@ -401,6 +487,7 @@ function getSharpPeakStep(worldX: number, seed: number): number | null {
   if (a === 'spires' || b === 'spires') return SPIRE_STEP;
   if (a === 'fjord' || b === 'fjord') return FJORD_STEP;
   if (a === 'andes' || b === 'andes') return ANDES_STEP;
+  if (a === 'himalaya' || b === 'himalaya') return HIMALAYA_STEP;
   return null;
 }
 
@@ -2027,6 +2114,642 @@ export class DragonRenderer {
     }
   }
 
+  private drawHimalayanMonasteriesSlot(
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    i: number,
+    tick: number,
+    seed: number,
+    landNear: string,
+    highlightCol: string,
+    nightAlpha: number
+  ): void {
+    const baseY = 572;
+    const mod = ((i % 3) + 3) % 3;
+    ctx.fillStyle = landNear;
+    if (mod === 0) {
+      // Cliffside whitewashed dzong / monastery silhouette perched on stepped rock
+      ctx.beginPath();
+      ctx.moveTo(px - 36, baseY + 2);
+      ctx.lineTo(px - 28, baseY - 26);
+      ctx.lineTo(px + 28, baseY - 26);
+      ctx.lineTo(px + 36, baseY + 2);
+      ctx.closePath();
+      ctx.fill();
+      // Tapered monastery tiers
+      ctx.beginPath();
+      ctx.moveTo(px - 24, baseY - 26);
+      ctx.lineTo(px - 20, baseY - 56);
+      ctx.lineTo(px + 20, baseY - 56);
+      ctx.lineTo(px + 24, baseY - 26);
+      ctx.closePath();
+      ctx.fill();
+      // Slanted monastery roof & golden finial spire
+      ctx.beginPath();
+      ctx.moveTo(px - 25, baseY - 54);
+      ctx.quadraticCurveTo(px, baseY - 68, px + 25, baseY - 54);
+      ctx.lineTo(px + 20, baseY - 52);
+      ctx.lineTo(px - 20, baseY - 52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(px - 1.5, baseY - 76, 3, 14);
+      ctx.beginPath();
+      ctx.arc(px, baseY - 77, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Subtle rim band & glowing slit windows
+      ctx.fillStyle = highlightCol;
+      ctx.globalAlpha = 0.24;
+      ctx.fillRect(px - 20, baseY - 46, 40, 2);
+      ctx.globalAlpha = 1;
+      if (nightAlpha > 0.14) {
+        ctx.fillStyle = '#ffd166';
+        for (let w = -12; w <= 12; w += 8) {
+          ctx.fillRect(px + w - 1.8, baseY - 40, 3.6, 5.5);
+        }
+        ctx.fillRect(px - 2, baseY - 20, 4, 6);
+      }
+    } else if (mod === 1) {
+      // Tiered Himalayan stupa with sweeping prayer-flag line
+      ctx.fillRect(px - 22, baseY - 12, 44, 14);
+      ctx.fillRect(px - 16, baseY - 22, 32, 11);
+      ctx.beginPath();
+      ctx.arc(px, baseY - 22, 13, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(px - 4, baseY - 41, 8, 8);
+      ctx.beginPath();
+      ctx.moveTo(px - 5, baseY - 41);
+      ctx.lineTo(px, baseY - 62);
+      ctx.lineTo(px + 5, baseY - 41);
+      ctx.closePath();
+      ctx.fill();
+      // Prayer-flag string draping to right ridge pole
+      const poleX = px + 34;
+      const poleTop = baseY - 34;
+      ctx.fillRect(poleX - 1, poleTop, 2.2, 36);
+      const sway = Math.sin(tick * 0.045 + i) * 2.5;
+      ctx.strokeStyle = highlightCol;
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px + 3, baseY - 50);
+      ctx.quadraticCurveTo(px + 18, baseY - 36 + sway, poleX, poleTop + 4);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      const flagCols = ['#4d88ff', '#fff4e0', '#e04f4f', '#3fa876', '#f4c542'];
+      for (let f = 0; f < 5; f++) {
+        const t = (f + 0.5) / 5.5;
+        const fx = (px + 3) * (1 - t) + poleX * t;
+        const fy = (baseY - 50) * (1 - t) + (poleTop + 4) * t + Math.sin(t * Math.PI) * (5 + sway * 0.6);
+        ctx.fillStyle = flagCols[f];
+        ctx.globalAlpha = nightAlpha > 0.55 ? 0.55 : 0.8;
+        ctx.fillRect(fx - 2.2, fy, 4.4, 5.2);
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      // Craggy rocky ridge shoulder with lone prayer cairn
+      const rh = 18 + seededRand(i, 19, seed) * 24;
+      ctx.beginPath();
+      ctx.moveTo(px - 42, baseY + 2);
+      ctx.quadraticCurveTo(px - 6, baseY - rh, px + 42, baseY + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(px - 6, baseY - rh - 10, 12, 10);
+      ctx.fillRect(px - 1, baseY - rh - 24, 2, 16);
+    }
+  }
+
+  private drawBosphorusDomesSlot(
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    i: number,
+    tick: number,
+    landNear: string,
+    nightAlpha: number
+  ): void {
+    const baseY = 572;
+    const mod = ((i % 3) + 3) % 3;
+    ctx.fillStyle = landNear;
+    if (mod === 0) {
+      // Grand Ottoman-style central dome, flanking semi-domes, and twin slender minarets
+      ctx.fillRect(px - 30, baseY - 24, 60, 26);
+      // Central dome
+      ctx.beginPath();
+      ctx.arc(px, baseY - 24, 20, Math.PI, 0);
+      ctx.fill();
+      // Flanking semi-domes
+      ctx.beginPath();
+      ctx.arc(px - 19, baseY - 22, 10, Math.PI, 0);
+      ctx.arc(px + 19, baseY - 22, 10, Math.PI, 0);
+      ctx.fill();
+      // Dome finial
+      ctx.fillRect(px - 1, baseY - 52, 2, 10);
+      // Twin slender minarets
+      for (const side of [-1, 1]) {
+        const mx = px + side * 31;
+        ctx.fillRect(mx - 2.6, baseY - 72, 5.2, 74);
+        ctx.fillRect(mx - 4.2, baseY - 54, 8.4, 2.6); // balcony
+        ctx.beginPath();
+        ctx.moveTo(mx - 3, baseY - 72);
+        ctx.lineTo(mx, baseY - 90);
+        ctx.lineTo(mx + 3, baseY - 72);
+        ctx.closePath();
+        ctx.fill();
+        if (nightAlpha > 0.25) {
+          this.drawGlow(ctx, mx, baseY - 55, 7, '#ffd166', 0.45);
+        }
+      }
+      if (nightAlpha > 0.14) {
+        ctx.fillStyle = '#ffc957';
+        for (let w = -16; w <= 16; w += 8) {
+          ctx.fillRect(px + w - 1.8, baseY - 14, 3.6, 6);
+        }
+      }
+    } else if (mod === 1) {
+      // Waterfront palace colonnade
+      ctx.fillRect(px - 34, baseY - 22, 68, 24);
+      ctx.fillRect(px - 36, baseY - 24, 72, 3);
+      ctx.beginPath();
+      ctx.arc(px, baseY - 22, 11, Math.PI, 0);
+      ctx.fill();
+      if (nightAlpha > 0.15) {
+        ctx.fillStyle = '#ffcb66';
+        for (let w = -26; w <= 26; w += 10.4) {
+          ctx.fillRect(px + w - 2, baseY - 15, 4, 7);
+        }
+      }
+    } else {
+      // Graceful Bosphorus caique boat gliding along the strait
+      const bob = Math.sin(tick * 0.036 + i) * 1.2;
+      const by = 569 + bob;
+      ctx.beginPath();
+      ctx.moveTo(px - 22, by - 5);
+      ctx.quadraticCurveTo(px, by + 5, px + 22, by - 5);
+      ctx.quadraticCurveTo(px + 20, by, px - 20, by);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(px - 6, by - 10, 12, 6);
+      if (nightAlpha > 0.25) {
+        this.drawGlow(ctx, px + 14, by - 5, 7, '#ffc957', 0.42);
+      }
+    }
+  }
+
+  private drawVenetianLagoonSlot(
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    i: number,
+    tick: number,
+    landNear: string,
+    nightAlpha: number
+  ): void {
+    const baseY = 572;
+    const mod = ((i % 3) + 3) % 3;
+    ctx.fillStyle = landNear;
+    if (mod === 0) {
+      // Tall slender Venetian campanile bell tower & adjacent basilica dome
+      ctx.fillRect(px - 10, baseY - 70, 16, 72);
+      ctx.fillRect(px - 12, baseY - 72, 20, 3);
+      ctx.beginPath();
+      ctx.moveTo(px - 10, baseY - 72);
+      ctx.lineTo(px - 2, baseY - 94);
+      ctx.lineTo(px + 6, baseY - 72);
+      ctx.closePath();
+      ctx.fill();
+      // Neighboring low dome
+      ctx.fillRect(px + 8, baseY - 22, 26, 24);
+      ctx.beginPath();
+      ctx.arc(px + 21, baseY - 22, 12, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(px + 20, baseY - 40, 2, 8);
+      if (nightAlpha > 0.14) {
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(px - 6, baseY - 66, 3, 7);
+        ctx.fillRect(px - 1, baseY - 66, 3, 7);
+        ctx.fillRect(px + 15, baseY - 12, 4, 6);
+        ctx.fillRect(px + 23, baseY - 12, 4, 6);
+      }
+    } else if (mod === 1) {
+      // Arched stone canal bridge silhouette
+      ctx.beginPath();
+      ctx.moveTo(px - 36, baseY + 2);
+      ctx.lineTo(px - 36, baseY - 10);
+      ctx.quadraticCurveTo(px, baseY - 30, px + 36, baseY - 10);
+      ctx.lineTo(px + 36, baseY + 2);
+      ctx.lineTo(px + 20, baseY + 2);
+      ctx.arc(px, baseY + 2, 20, 0, Math.PI, true);
+      ctx.closePath();
+      ctx.fill();
+      if (nightAlpha > 0.25) {
+        this.drawGlow(ctx, px, baseY - 22, 8, '#ffc957', 0.4);
+      }
+    } else {
+      // Gliding gondola with curved prow and standing gondolier pole
+      const bob = Math.sin(tick * 0.035 + i) * 1.1;
+      const gy = 569 + bob;
+      ctx.beginPath();
+      ctx.moveTo(px - 26, gy - 8);
+      ctx.quadraticCurveTo(px - 14, gy + 5, px + 14, gy + 4);
+      ctx.quadraticCurveTo(px + 26, gy - 2, px + 28, gy - 12);
+      ctx.lineTo(px + 24, gy - 9);
+      ctx.quadraticCurveTo(px + 16, gy - 1, px - 14, gy - 1);
+      ctx.quadraticCurveTo(px - 22, gy - 3, px - 26, gy - 8);
+      ctx.closePath();
+      ctx.fill();
+      // Gondolier silhouette & angled oar
+      ctx.fillRect(px - 12, gy - 18, 3.6, 16);
+      ctx.beginPath();
+      ctx.arc(px - 10.2, gy - 20, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = landNear;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(px - 11, gy - 14);
+      ctx.lineTo(px - 26, gy + 5);
+      ctx.stroke();
+      if (nightAlpha > 0.28) {
+        this.drawGlow(ctx, px + 20, gy - 5, 7, '#ffcb66', 0.46);
+      }
+    }
+  }
+
+  private drawMoroccanKasbahSlot(
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    i: number,
+    tick: number,
+    seed: number,
+    landNear: string,
+    nightAlpha: number
+  ): void {
+    const baseY = 572;
+    const mod = ((i % 3) + 3) % 3;
+    ctx.fillStyle = landNear;
+    if (mod === 0) {
+      // Tapered earthen kasbah fortress with crenellated corner towers
+      ctx.fillRect(px - 30, baseY - 30, 60, 32);
+      for (const side of [-1, 1]) {
+        const tx = px + side * 24;
+        ctx.beginPath();
+        ctx.moveTo(tx - 10, baseY + 2);
+        ctx.lineTo(tx - 7.5, baseY - 56);
+        ctx.lineTo(tx + 7.5, baseY - 56);
+        ctx.lineTo(tx + 10, baseY + 2);
+        ctx.closePath();
+        ctx.fill();
+        // Crenellations (notched parapet)
+        for (let c = -6; c <= 6; c += 6) {
+          ctx.fillRect(tx + c - 1.8, baseY - 62, 3.6, 6);
+        }
+      }
+      // Central crenellated roofline
+      for (let c = -12; c <= 12; c += 8) {
+        ctx.fillRect(px + c - 2, baseY - 35, 4, 5);
+      }
+      if (nightAlpha > 0.14) {
+        ctx.fillStyle = '#ffc957';
+        ctx.beginPath();
+        ctx.arc(px, baseY - 12, 4.5, Math.PI, 0);
+        ctx.fillRect(px - 4.5, baseY - 12, 9, 8);
+        ctx.fill();
+        ctx.fillRect(px - 26, baseY - 44, 3.5, 5.5);
+        ctx.fillRect(px + 22.5, baseY - 44, 3.5, 5.5);
+      }
+    } else if (mod === 1) {
+      // Stepped mud-brick dwellings on gentle ridge
+      ctx.fillRect(px - 28, baseY - 20, 26, 22);
+      ctx.fillRect(px - 4, baseY - 30, 30, 32);
+      ctx.fillRect(px + 10, baseY - 40, 14, 12);
+      if (nightAlpha > 0.18) {
+        ctx.fillStyle = '#ffcb66';
+        ctx.fillRect(px - 18, baseY - 13, 4, 5);
+        ctx.fillRect(px + 6, baseY - 22, 4.5, 6);
+      }
+    } else {
+      // Low desert mound with swaying date palms
+      const sway = Math.sin(tick * 0.02 + i) * 3;
+      ctx.beginPath();
+      ctx.ellipse(px, baseY + 2, 34, 11, 0, Math.PI, 0);
+      ctx.fill();
+      this.drawDatePalm(ctx, px - 10, 34 + seededRand(i, 13, seed) * 16, sway, landNear);
+      this.drawDatePalm(ctx, px + 12, 26 + seededRand(i, 17, seed) * 14, -sway * 0.7, landNear);
+    }
+  }
+
+  private drawPolynesianAtollSlot(
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    i: number,
+    tick: number,
+    seed: number,
+    landNear: string,
+    nightAlpha: number
+  ): void {
+    const baseY = 572;
+    const mod = ((i % 3) + 3) % 3;
+    ctx.fillStyle = landNear;
+    if (mod === 0) {
+      // Steep-pitched carved thatched meeting house (fale) & glowing tiki torches
+      ctx.beginPath();
+      ctx.ellipse(px, baseY + 2, 42, 10, 0, Math.PI, 0);
+      ctx.fill();
+      // Posts & raised platform
+      ctx.fillRect(px - 22, baseY - 18, 4, 16);
+      ctx.fillRect(px + 18, baseY - 18, 4, 16);
+      ctx.fillRect(px - 24, baseY - 8, 48, 6);
+      // High sweeping curved thatched roof
+      ctx.beginPath();
+      ctx.moveTo(px - 30, baseY - 16);
+      ctx.quadraticCurveTo(px, baseY - 56, px + 30, baseY - 16);
+      ctx.closePath();
+      ctx.fill();
+      // Ridge finial
+      ctx.fillRect(px - 1.5, baseY - 46, 3, 12);
+      // Shoreline torches
+      for (const side of [-1, 1]) {
+        const tx = px + side * 34;
+        ctx.fillRect(tx - 1.2, baseY - 22, 2.4, 20);
+        this.drawGlow(ctx, tx, baseY - 24, nightAlpha > 0.35 ? 12 : 7, '#ffaa44', nightAlpha > 0.35 ? 0.65 : 0.35);
+      }
+      if (nightAlpha > 0.14) {
+        ctx.fillStyle = '#ffc957';
+        ctx.fillRect(px - 8, baseY - 15, 16, 7);
+      }
+    } else if (mod === 1) {
+      // Outrigger canoe with iconic crab-claw triangular sail
+      const bob = Math.sin(tick * 0.042 + i) * 1.6;
+      const sy = 569 + bob;
+      ctx.beginPath();
+      ctx.moveTo(px - 24, sy - 4);
+      ctx.quadraticCurveTo(px, sy + 5, px + 26, sy - 6);
+      ctx.quadraticCurveTo(px + 20, sy - 1, px - 22, sy - 1);
+      ctx.closePath();
+      ctx.fill();
+      // Tall swept crab-claw sail
+      ctx.beginPath();
+      ctx.moveTo(px - 2, sy - 4);
+      ctx.quadraticCurveTo(px - 12, sy - 32, px + 10, sy - 44);
+      ctx.quadraticCurveTo(px + 4, sy - 24, px + 18, sy - 10);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Volcanic sea outcrop with swaying palms
+      const sway = Math.sin(tick * 0.022 + i) * 3.8;
+      ctx.beginPath();
+      ctx.moveTo(px - 28, baseY + 2);
+      ctx.quadraticCurveTo(px - 8, baseY - 24, px + 6, baseY - 20);
+      ctx.quadraticCurveTo(px + 22, baseY - 12, px + 28, baseY + 2);
+      ctx.closePath();
+      ctx.fill();
+      this.drawDatePalm(ctx, px - 4, 34 + seededRand(i, 23, seed) * 18, sway, landNear);
+    }
+  }
+
+  private drawMekongVillageSlot(
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    i: number,
+    tick: number,
+    seed: number,
+    landNear: string,
+    nightAlpha: number
+  ): void {
+    const baseY = 572;
+    const mod = ((i % 3) + 3) % 3;
+    ctx.fillStyle = landNear;
+    if (mod === 0) {
+      // Wooden stilt house perched over the misty river channel
+      for (let s = -18; s <= 18; s += 12) {
+        ctx.fillRect(px + s - 1.5, baseY - 24, 3, 26);
+      }
+      ctx.fillRect(px - 22, baseY - 40, 44, 18);
+      // Curved peaked thatched roof
+      ctx.beginPath();
+      ctx.moveTo(px - 28, baseY - 38);
+      ctx.quadraticCurveTo(px, baseY - 56, px + 28, baseY - 38);
+      ctx.closePath();
+      ctx.fill();
+      if (nightAlpha > 0.14) {
+        ctx.fillStyle = '#ffc957';
+        ctx.fillRect(px - 12, baseY - 34, 8, 7);
+        ctx.fillRect(px + 4, baseY - 34, 8, 7);
+        this.drawGlow(ctx, px, baseY - 28, 10, '#ffbd4a', 0.35);
+      }
+    } else if (mod === 1) {
+      // Curved wooden sampan with conical-hatted rower & bow lantern
+      const bob = Math.sin(tick * 0.038 + i) * 1.3;
+      const sy = 569 + bob;
+      ctx.beginPath();
+      ctx.moveTo(px - 28, sy - 6);
+      ctx.quadraticCurveTo(px, sy + 6, px + 28, sy - 7);
+      ctx.quadraticCurveTo(px + 20, sy, px - 20, sy);
+      ctx.closePath();
+      ctx.fill();
+      // Rower & conical hat
+      ctx.fillRect(px - 6, sy - 12, 4, 10);
+      ctx.beginPath();
+      ctx.moveTo(px - 11, sy - 12);
+      ctx.lineTo(px - 4, sy - 18);
+      ctx.lineTo(px + 3, sy - 12);
+      ctx.closePath();
+      ctx.fill();
+      if (nightAlpha > 0.2) {
+        this.drawGlow(ctx, px + 21, sy - 6, 8, '#ffc957', 0.55);
+      }
+    } else {
+      // Palm-fringed riverbank tufts
+      const sway = Math.sin(tick * 0.019 + i) * 3.2;
+      ctx.beginPath();
+      ctx.ellipse(px, baseY + 2, 32, 9, 0, Math.PI, 0);
+      ctx.fill();
+      this.drawDatePalm(ctx, px - 6, 30 + seededRand(i, 31, seed) * 16, sway, landNear);
+      this.drawDatePalm(ctx, px + 14, 24 + seededRand(i, 37, seed) * 12, -sway * 0.7, landNear);
+    }
+  }
+
+  private drawSaltFlatsSlot(
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    i: number,
+    seed: number,
+    landNear: string,
+    highlightCol: string
+  ): void {
+    // Ultra-serene glass-flat salt crust ridges & rare tiny mirrored cairns
+    const r = seededRand(i, 29, seed);
+    ctx.strokeStyle = highlightCol;
+    ctx.globalAlpha = 0.22;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px - 32, 567);
+    ctx.lineTo(px + 32, 567);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    if (r > 0.78) {
+      // Minimalist distant stone cairn mirrored softly below the waterline
+      const h = 10 + seededRand(i, 33, seed) * 10;
+      ctx.fillStyle = landNear;
+      ctx.beginPath();
+      ctx.moveTo(px - 10, 568);
+      ctx.lineTo(px - 3, 568 - h);
+      ctx.lineTo(px + 3, 568 - h);
+      ctx.lineTo(px + 10, 568);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  private drawRedwoodForestSlot(
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    i: number,
+    seed: number,
+    landNear: string,
+    highlightCol: string
+  ): void {
+    const baseY = 574;
+    ctx.fillStyle = landNear;
+    // Soft fern understory mound
+    ctx.beginPath();
+    ctx.ellipse(px, baseY, 36, 12 + seededRand(i, 11, seed) * 10, 0, Math.PI, 0);
+    ctx.fill();
+
+    // 2 towering ancient redwood trunks with gentle taper & upper canopy boughs
+    const count = seededRand(i, 13, seed) > 0.4 ? 2 : 1;
+    for (let t = 0; t < count; t++) {
+      const tx = px + (count === 2 ? (t === 0 ? -16 : 16) : 0);
+      const trunkW = 7.5 + seededRand(i + t * 5, 17, seed) * 5;
+      const topY = 446 + seededRand(i + t * 7, 19, seed) * 38;
+      ctx.beginPath();
+      ctx.moveTo(tx - trunkW, baseY);
+      ctx.lineTo(tx - trunkW * 0.62, topY);
+      ctx.lineTo(tx + trunkW * 0.62, topY);
+      ctx.lineTo(tx + trunkW, baseY);
+      ctx.closePath();
+      ctx.fill();
+      // Subtle atmospheric bark rim highlight
+      ctx.fillStyle = highlightCol;
+      ctx.globalAlpha = 0.14;
+      ctx.fillRect(tx - trunkW * 0.56, topY + 6, 1.8, baseY - topY - 12);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = landNear;
+      // Layered high boughs
+      for (let b = 0; b < 3; b++) {
+        const by = topY + b * 14;
+        const bw = 20 + b * 5;
+        ctx.beginPath();
+        ctx.ellipse(tx, by, bw, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  private drawBasaltStacksSlot(
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    i: number,
+    tick: number,
+    seed: number,
+    landNear: string,
+    highlightCol: string
+  ): void {
+    const baseY = 572;
+    const mod = ((i % 3) + 3) % 3;
+    ctx.fillStyle = landNear;
+    if (mod === 1) {
+      // Natural basalt sea arch silhouette rising from open water
+      ctx.beginPath();
+      ctx.moveTo(px - 34, baseY + 2);
+      ctx.lineTo(px - 30, baseY - 54);
+      ctx.lineTo(px - 14, baseY - 62);
+      ctx.lineTo(px + 14, baseY - 62);
+      ctx.lineTo(px + 30, baseY - 50);
+      ctx.lineTo(px + 34, baseY + 2);
+      ctx.lineTo(px + 14, baseY + 2);
+      ctx.arc(px, baseY + 2, 14, 0, Math.PI, true);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Cluster of stepped hexagonal vertical basalt columns
+      for (let c = 0; c < 5; c++) {
+        const cx = px - 24 + c * 12;
+        const cw = 10.5;
+        const ch = 26 + seededRand(i * 5 + c, 23, seed) * 58;
+        ctx.fillRect(cx - cw / 2, baseY - ch, cw, ch + 4);
+        ctx.fillStyle = highlightCol;
+        ctx.globalAlpha = 0.2;
+        ctx.fillRect(cx - cw / 2, baseY - ch, cw, 2);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = landNear;
+      }
+    }
+    // Misty white surf puff along base of stacks
+    const surf = 0.14 + Math.sin(tick * 0.05 + i) * 0.05;
+    ctx.fillStyle = highlightCol;
+    ctx.globalAlpha = surf;
+    ctx.beginPath();
+    ctx.ellipse(px, 569, 32, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  private drawNorthernTaigaSlot(
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    i: number,
+    seed: number,
+    landNear: string,
+    highlightCol: string
+  ): void {
+    const baseY = 574;
+    ctx.fillStyle = landNear;
+    // Soft rolling snow-rimmed tundra mound
+    ctx.beginPath();
+    ctx.ellipse(px, baseY, 40, 12, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.strokeStyle = highlightCol;
+    ctx.globalAlpha = 0.22;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(px, baseY, 39, Math.PI + 0.15, -0.15);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Alternating slender birch trunks (with pale bark dashes) and subarctic spruces
+    for (let t = 0; t < 2; t++) {
+      const tx = px - 13 + t * 26;
+      const isBirch = (i + t) % 2 === 0;
+      const th = 36 + seededRand(i + t * 3, 29, seed) * 28;
+      if (isBirch) {
+        ctx.fillStyle = landNear;
+        ctx.fillRect(tx - 1.6, baseY - th, 3.2, th);
+        // Subtle pale birch bark accent
+        ctx.fillStyle = highlightCol;
+        ctx.globalAlpha = 0.36;
+        for (let b = 8; b < th - 10; b += 9) {
+          ctx.fillRect(tx - 1.2, baseY - b, 2.4, 3);
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = landNear;
+        ctx.beginPath();
+        ctx.ellipse(tx, baseY - th - 4, 8, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        for (let tier = 0; tier < 3; tier++) {
+          const w = 13 - tier * 3;
+          const ty = baseY - 12 - tier * (th * 0.25);
+          ctx.beginPath();
+          ctx.moveTo(tx - w, ty);
+          ctx.lineTo(tx, ty - th * 0.36);
+          ctx.lineTo(tx + w, ty);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillRect(tx - 1.8, baseY - 14, 3.6, 16);
+      }
+    }
+  }
+
   private drawNearLandscapeAndWater(
     ctx: CanvasRenderingContext2D,
     worldWidth: number,
@@ -3282,6 +4005,46 @@ export class DragonRenderer {
         this.drawIncaAndesSlot(ctx, px, i, tick, landNear, biome.palette.low, nightAlpha);
         continue;
       }
+      if (arch === 'himalayan_monasteries') {
+        this.drawHimalayanMonasteriesSlot(ctx, px, i, tick, seed, landNear, highlightCol, nightAlpha);
+        continue;
+      }
+      if (arch === 'bosphorus_domes') {
+        this.drawBosphorusDomesSlot(ctx, px, i, tick, landNear, nightAlpha);
+        continue;
+      }
+      if (arch === 'venetian_lagoon') {
+        this.drawVenetianLagoonSlot(ctx, px, i, tick, landNear, nightAlpha);
+        continue;
+      }
+      if (arch === 'moroccan_kasbah') {
+        this.drawMoroccanKasbahSlot(ctx, px, i, tick, seed, landNear, nightAlpha);
+        continue;
+      }
+      if (arch === 'polynesian_atoll') {
+        this.drawPolynesianAtollSlot(ctx, px, i, tick, seed, landNear, nightAlpha);
+        continue;
+      }
+      if (arch === 'mekong_village') {
+        this.drawMekongVillageSlot(ctx, px, i, tick, seed, landNear, nightAlpha);
+        continue;
+      }
+      if (arch === 'salt_flats') {
+        this.drawSaltFlatsSlot(ctx, px, i, seed, landNear, highlightCol);
+        continue;
+      }
+      if (arch === 'redwood_forest') {
+        this.drawRedwoodForestSlot(ctx, px, i, seed, landNear, highlightCol);
+        continue;
+      }
+      if (arch === 'basalt_stacks') {
+        this.drawBasaltStacksSlot(ctx, px, i, tick, seed, landNear, highlightCol);
+        continue;
+      }
+      if (arch === 'northern_taiga') {
+        this.drawNorthernTaigaSlot(ctx, px, i, seed, landNear, highlightCol);
+        continue;
+      }
 
       // East Asian classic motifs (pagoda, bamboo, shrine, lantern_village)
       const drawPagoda = (arch === 'pagoda' && i % 3 === 0) || (roll < 0.22 && i % 4 === 0);
@@ -3383,9 +4146,38 @@ export class DragonRenderer {
       }
     }
 
-    // Calm dark reflective water band along bottom horizon
-    ctx.fillStyle = biome.palette.water;
+    // Calm dark reflective water band along bottom horizon (glassy sky mirror during Salt Flats)
+    if (biome.architecture === 'salt_flats') {
+      const mirrorGrad = ctx.createLinearGradient(0, 568, 0, 602);
+      mirrorGrad.addColorStop(0, blendRgb(biome.palette.low, biome.palette.water, 0.25));
+      mirrorGrad.addColorStop(1, blendRgb(biome.palette.mid, biome.palette.water, 0.55));
+      ctx.fillStyle = mirrorGrad;
+    } else {
+      ctx.fillStyle = biome.palette.water;
+    }
     ctx.fillRect(0, 568, worldWidth, 34);
+
+    if (biome.architecture === 'salt_flats') {
+      // Draw inverted cairn reflections directly on top of the glassy mirror water band
+      ctx.fillStyle = landNear;
+      ctx.globalAlpha = 0.34;
+      for (let i = Math.floor(near / stepNear) - 1; i * stepNear - near < worldWidth + stepNear * 2; i++) {
+        const px = i * stepNear - near;
+        if (px < -75 || px > worldWidth + 75) continue;
+        const slotStage = Math.max(0, Math.floor((i * stepNear) / stageScrollSpan));
+        if (getArchitectureForStage(slotStage, seed) !== 'salt_flats') continue;
+        if (seededRand(i, 29, seed) <= 0.78) continue;
+        const h = 10 + seededRand(i, 33, seed) * 10;
+        ctx.beginPath();
+        ctx.moveTo(px - 10, 569);
+        ctx.lineTo(px - 3, 569 + h * 0.85);
+        ctx.lineTo(px + 3, 569 + h * 0.85);
+        ctx.lineTo(px + 10, 569);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
 
     // Subtle sun/moon shimmer column reflecting directly beneath the active celestial body
     const sky = biome.palette;
@@ -3726,6 +4518,7 @@ export class DragonRenderer {
     offsetY = 0
   ): void {
     const skin = getSkinById(skinId);
+    const shape = skin.shape;
     const blinkSafe = !isTitle && state.safeTicks > 0 && state.safeTicks < 88 && state.safeTicks % 10 >= 6;
     const extraCount = isTitle ? 5 : Math.min(state.tailSegments.length, MAX_VISIBLE_TAIL_EXTRA);
     const totalSegments = 5 + extraCount;
@@ -3739,7 +4532,7 @@ export class DragonRenderer {
           ? ['#ffb347', '#ff6f91', '#6ee7d8', '#ffb347', '#ff6f91'][i - 5] ?? skin.body
           : state.tailSegments[Math.min(state.tailSegments.length - 1, i - 5)];
 
-      const spacing = 8.4;
+      const spacing = shape === 'phoenix' ? 8.8 : 8.4;
       const px = headX - 11 - i * spacing;
       const wave = Math.sin(tick * 0.115 - i * 0.68) * (4.6 + Math.min(i * 0.28, 3.2));
       const py = isTitle
@@ -3747,47 +4540,774 @@ export class DragonRenderer {
         : sampleTrail(state, (i + 1) * 4) + offsetY + wave;
       const r = Math.max(4.4, 11.4 - i * 0.36);
 
-      // Soft ambient glow behind collected orb segments
+      // Soft ambient glow behind collected orb segments (and mythic core shimmer)
       if (i >= 5) {
         this.drawGlow(ctx, px, py, r * 2.1, segColor, 0.35);
+      } else if (shape === 'eclipse' && i % 2 === 0) {
+        this.drawGlow(ctx, px, py, r * 1.9, skin.crest, 0.28);
       }
 
-      // Golden dorsal spine ridge
-      ctx.fillStyle = skin.crest;
-      ctx.beginPath();
-      ctx.moveTo(px - 4, py - r * 0.6);
-      ctx.lineTo(px - 1, py - r - 5);
-      ctx.lineTo(px + 4, py - r * 0.55);
-      ctx.closePath();
-      ctx.fill();
-
-      // Segment shadow rim
-      ctx.fillStyle = skin.bodyShade;
-      ctx.beginPath();
-      ctx.arc(px, py + 1.2, r + 0.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Main segment body
-      ctx.fillStyle = segColor;
-      ctx.beginPath();
-      ctx.arc(px, py, r, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Cream/gold belly scale
-      ctx.fillStyle = skin.belly;
-      ctx.beginPath();
-      ctx.ellipse(px, py + r * 0.44, r * 0.68, r * 0.38, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Delicate flowing tail tassel at the very end
-      if (i === totalSegments - 1) {
-        ctx.fillStyle = skin.mane;
+      if (shape === 'phoenix') {
+        // Layered feathered dorsal wing-fins that gently beat on the forward torso
+        if (i === 1 || i === 2) {
+          const flap = Math.sin(tick * 0.18 - i * 0.7) * 5;
+          const wingH = i === 1 ? 26 : 19;
+          ctx.fillStyle = skin.mane;
+          ctx.beginPath();
+          ctx.moveTo(px + 2, py - r * 0.3);
+          ctx.quadraticCurveTo(px - 8, py - wingH - flap, px - 24, py - wingH + 6 - flap * 1.15);
+          ctx.quadraticCurveTo(px - 14, py - wingH * 0.35 - flap * 0.3, px - 8, py - r * 0.2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = skin.crest;
+          ctx.beginPath();
+          ctx.moveTo(px + 1, py - r * 0.4);
+          ctx.quadraticCurveTo(px - 6, py - wingH * 0.74 - flap * 0.75, px - 17, py - wingH * 0.62 - flap * 0.9);
+          ctx.quadraticCurveTo(px - 9, py - r * 0.35, px - 5, py - r * 0.25);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // Flame-plume dorsal crest
+        ctx.fillStyle = skin.crest;
         ctx.beginPath();
-        ctx.moveTo(px - 2, py - r * 0.6);
-        ctx.quadraticCurveTo(px - 18, py - 8 + Math.sin(tick * 0.16) * 5, px - 22, py + Math.sin(tick * 0.14) * 7);
-        ctx.quadraticCurveTo(px - 14, py + 9 + Math.sin(tick * 0.16) * 4, px - 2, py + r * 0.6);
+        ctx.moveTo(px - 5, py - r * 0.55);
+        ctx.quadraticCurveTo(px - 1, py - r - 8, px + 4.5, py - r * 0.5);
+        ctx.quadraticCurveTo(px + 1, py - r - 2, px - 5, py - r * 0.55);
         ctx.closePath();
         ctx.fill();
+
+        // Sleeker tapered oval feathered segment
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.ellipse(px, py + 1.2, r * 1.16, r * 0.88, -0.05, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.ellipse(px, py, r * 1.12, r * 0.84, -0.05, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = skin.belly;
+        ctx.beginPath();
+        ctx.ellipse(px, py + r * 0.34, r * 0.72, r * 0.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Triple flowing phoenix tail plumes
+        if (i === totalSegments - 1) {
+          const flutter = Math.sin(tick * 0.16) * 6;
+          const plumes: [number, number, string][] = [
+            [-14, 29, skin.mane],
+            [0, 34, skin.crest],
+            [12, 26, skin.accent ?? skin.belly],
+          ];
+          for (const [angY, len, col] of plumes) {
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.moveTo(px - 1, py);
+            ctx.quadraticCurveTo(px - len * 0.55, py + angY * 0.65 + flutter * 0.6, px - len, py + angY + flutter);
+            ctx.quadraticCurveTo(px - len * 0.45, py + angY * 0.15 + flutter * 0.4, px - 1, py + 2.5);
+            ctx.closePath();
+            ctx.fill();
+          }
+          this.drawGlow(ctx, px - 28, py + flutter * 0.8, 12, skin.crest, 0.42);
+        }
+      } else if (shape === 'crystal') {
+        // Tall jagged glacier crystal dorsal shard
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.moveTo(px - 5.2, py - r * 0.4);
+        ctx.lineTo(px - 2.4, py - r - 9.5);
+        ctx.lineTo(px + 2.2, py - r - 3.5);
+        ctx.lineTo(px + 5.2, py - r * 0.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = skin.accent ?? '#fff';
+        ctx.beginPath();
+        ctx.moveTo(px - 2.4, py - r - 9.5);
+        ctx.lineTo(px - 0.5, py - r * 0.6);
+        ctx.lineTo(px - 4.6, py - r * 0.48);
+        ctx.closePath();
+        ctx.fill();
+
+        // Faceted diamond/hex armor plate
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.moveTo(px - r * 1.15, py + 1.2);
+        ctx.lineTo(px - r * 0.35, py - r * 0.9 + 1.2);
+        ctx.lineTo(px + r * 0.95, py - r * 0.58 + 1.2);
+        ctx.lineTo(px + r * 1.15, py + 1.2);
+        ctx.lineTo(px + r * 0.55, py + r * 0.92 + 1.2);
+        ctx.lineTo(px - r * 0.72, py + r * 0.82 + 1.2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.moveTo(px - r * 1.1, py);
+        ctx.lineTo(px - r * 0.35, py - r * 0.9);
+        ctx.lineTo(px + r * 0.92, py - r * 0.56);
+        ctx.lineTo(px + r * 1.08, py);
+        ctx.lineTo(px + r * 0.52, py + r * 0.88);
+        ctx.lineTo(px - r * 0.7, py + r * 0.78);
+        ctx.closePath();
+        ctx.fill();
+
+        // Frosted inner crystal facet sheen
+        ctx.fillStyle = skin.belly;
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.moveTo(px - r * 0.65, py + r * 0.25);
+        ctx.lineTo(px + r * 0.5, py + r * 0.2);
+        ctx.lineTo(px + r * 0.28, py + r * 0.76);
+        ctx.lineTo(px - r * 0.45, py + r * 0.68);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Crystalline spear-diamond tail tip
+        if (i === totalSegments - 1) {
+          const flutter = Math.sin(tick * 0.14) * 3;
+          ctx.fillStyle = skin.crest;
+          ctx.beginPath();
+          ctx.moveTo(px - 2, py);
+          ctx.lineTo(px - 12, py - 9 + flutter * 0.5);
+          ctx.lineTo(px - 29, py + flutter);
+          ctx.lineTo(px - 12, py + 9 + flutter * 0.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = 0.65;
+          ctx.beginPath();
+          ctx.moveTo(px - 4, py);
+          ctx.lineTo(px - 12, py - 4 + flutter * 0.5);
+          ctx.lineTo(px - 24, py + flutter);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      } else if (shape === 'kirin') {
+        // Flowing silk celestial ribbon streamer off the neck/mid-body
+        if (i === 1) {
+          ctx.strokeStyle = skin.accent ?? '#f087a6';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(px + 2, py - r * 0.3);
+          ctx.bezierCurveTo(
+            px - 22,
+            py - 18 + Math.sin(tick * 0.12) * 8,
+            px - 42,
+            py + 12 + Math.cos(tick * 0.12) * 9,
+            px - 62,
+            py - 4 + Math.sin(tick * 0.15) * 10
+          );
+          ctx.stroke();
+        }
+        // Ornamental scalloped gold dorsal crest
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.arc(px, py - r * 0.72, 4.4, Math.PI, 0);
+        ctx.lineTo(px + 4.4, py - r * 0.3);
+        ctx.lineTo(px - 4.4, py - r * 0.3);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pearl ivory scaled segment with gilded collar trim
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.arc(px, py + 1.1, r + 0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+        // Gilded armor band arc
+        ctx.strokeStyle = skin.crest;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(px - 1, py, r * 0.76, -0.8, 0.85);
+        ctx.stroke();
+        ctx.fillStyle = skin.belly;
+        ctx.beginPath();
+        ctx.ellipse(px, py + r * 0.45, r * 0.66, r * 0.34, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Flowing cloud-fan teal tail tuft
+        if (i === totalSegments - 1) {
+          const flutter = Math.sin(tick * 0.14) * 5;
+          ctx.fillStyle = skin.mane;
+          ctx.beginPath();
+          ctx.arc(px - 11, py - 4 + flutter * 0.6, 7.2, 0, Math.PI * 2);
+          ctx.arc(px - 18, py + 2 + flutter, 8.2, 0, Math.PI * 2);
+          ctx.arc(px - 9, py + 6 + flutter * 0.5, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = skin.crest;
+          ctx.beginPath();
+          ctx.arc(px - 16, py + 1 + flutter * 0.8, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (shape === 'eclipse') {
+        // Floating detached planetary diamond dorsal fin
+        const hover = Math.sin(tick * 0.15 - i) * 2.2;
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.moveTo(px, py - r - 11 + hover);
+        ctx.lineTo(px + 3.6, py - r - 5.5 + hover);
+        ctx.lineTo(px, py - r - 1 + hover);
+        ctx.lineTo(px - 3.6, py - r - 5.5 + hover);
+        ctx.closePath();
+        ctx.fill();
+
+        // Golden solar-eclipse rimmed obsidian core segment
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.arc(px, py, r + 1.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.arc(px, py, r - 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Glowing crescent underside
+        ctx.fillStyle = skin.belly;
+        ctx.beginPath();
+        ctx.ellipse(px, py + r * 0.42, r * 0.68, r * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Luminous crescent-moon comet tail
+        if (i === totalSegments - 1) {
+          const flutter = Math.sin(tick * 0.13) * 4;
+          this.drawGlow(ctx, px - 14, py + flutter, 16, skin.crest, 0.45);
+          ctx.fillStyle = skin.crest;
+          ctx.beginPath();
+          ctx.arc(px - 14, py + flutter, 10, 0.55, Math.PI * 2 - 0.55);
+          ctx.arc(px - 9.5, py + flutter, 7.6, Math.PI * 2 - 0.55, 0.55, true);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = skin.mane;
+          ctx.beginPath();
+          ctx.moveTo(px - 2, py);
+          ctx.lineTo(px - 12, py - 4 + flutter * 0.5);
+          ctx.lineTo(px - 12, py + 4 + flutter * 0.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (shape === 'tempest') {
+        // Jagged bolt-crest dorsal fins & lightning-arc core segments
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.moveTo(px - 3, py - r * 0.45);
+        ctx.lineTo(px + 2, py - r - 9);
+        ctx.lineTo(px - 2, py - r - 5);
+        ctx.lineTo(px + 3, py - r - 12);
+        ctx.lineTo(px + 5.5, py - r * 0.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.ellipse(px, py + 1.2, r * 1.12, r * 0.86, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.ellipse(px, py, r * 1.08, r * 0.82, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = skin.crest;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(px - r * 0.6, py);
+        ctx.lineTo(px - 1, py - 2.5);
+        ctx.lineTo(px + 2.5, py + 2);
+        ctx.lineTo(px + r * 0.65, py - 0.5);
+        ctx.stroke();
+        if (i === totalSegments - 1) {
+          const z = Math.sin(tick * 0.24) * 4;
+          this.drawGlow(ctx, px - 18, py + z * 0.5, 14, skin.crest, 0.45);
+          ctx.strokeStyle = skin.crest;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(px - 2, py);
+          ctx.lineTo(px - 11, py - 7 + z);
+          ctx.lineTo(px - 20, py + 2 - z * 0.5);
+          ctx.lineTo(px - 29, py - 5 + z);
+          ctx.moveTo(px - 11, py + 2);
+          ctx.lineTo(px - 22, py + 9 + z * 0.6);
+          ctx.stroke();
+        }
+      } else if (shape === 'sakura') {
+        // Blossom-petal dorsal crest & porcelain rounded petal segments
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.ellipse(px, py - r - 2.5, 4.2, 6, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.arc(px, py + 1.1, r + 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+        // Tiny pink petal mark on flank
+        ctx.fillStyle = skin.mane;
+        ctx.beginPath();
+        ctx.ellipse(px + 1, py - 1, r * 0.34, r * 0.2, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = skin.belly;
+        ctx.beginPath();
+        ctx.ellipse(px, py + r * 0.44, r * 0.62, r * 0.32, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Fanning kitsune blossom-petal triple tail
+        if (i === totalSegments - 1) {
+          const flutter = Math.sin(tick * 0.14) * 4.5;
+          const petals: [number, number, string][] = [
+            [-11, 24, skin.body],
+            [0, 28, skin.crest],
+            [11, 23, skin.mane],
+          ];
+          for (const [pyOff, len, col] of petals) {
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.moveTo(px - 2, py);
+            ctx.quadraticCurveTo(px - len * 0.6, py + pyOff * 1.15 + flutter, px - len, py + pyOff * 0.6 + flutter * 0.7);
+            ctx.quadraticCurveTo(px - len * 0.5, py + pyOff * 0.1, px - 2, py + 2);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      } else if (shape === 'oni') {
+        // Heavy armored chevron plates & ember crimson spikes
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.moveTo(px - 5, py - r * 0.3);
+        ctx.lineTo(px + 2, py - r - 9);
+        ctx.lineTo(px + 6, py - r * 0.25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.moveTo(px - r * 1.1, py + 1.5);
+        ctx.lineTo(px - r * 0.3, py - r * 0.95);
+        ctx.lineTo(px + r, py - r * 0.8);
+        ctx.lineTo(px + r * 1.15, py + 2);
+        ctx.lineTo(px + r * 0.4, py + r * 0.95);
+        ctx.lineTo(px - r * 0.8, py + r * 0.9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.moveTo(px - r, py);
+        ctx.lineTo(px - r * 0.28, py - r * 0.9);
+        ctx.lineTo(px + r * 0.92, py - r * 0.74);
+        ctx.lineTo(px + r * 1.05, py + 1);
+        ctx.lineTo(px + r * 0.38, py + r * 0.88);
+        ctx.lineTo(px - r * 0.74, py + r * 0.82);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = skin.belly;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(px - r * 0.2, py - r * 0.6);
+        ctx.lineTo(px + r * 0.3, py + r * 0.6);
+        ctx.stroke();
+        // Curved crimson halberd crescent tail blade
+        if (i === totalSegments - 1) {
+          const flutter = Math.sin(tick * 0.14) * 3.5;
+          ctx.fillStyle = skin.crest;
+          ctx.beginPath();
+          ctx.moveTo(px - 2, py);
+          ctx.quadraticCurveTo(px - 18, py - 14 + flutter, px - 27, py - 2 + flutter);
+          ctx.quadraticCurveTo(px - 16, py - 3 + flutter * 0.5, px - 14, py + 6 + flutter);
+          ctx.quadraticCurveTo(px - 20, py + 12 + flutter, px - 2, py + 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (shape === 'leviathan') {
+        // Sweeping manta/fin pectoral wings on front segments
+        if (i === 1 || i === 2) {
+          const flap = Math.sin(tick * 0.12 - i * 0.6) * 4.5;
+          const wh = i === 1 ? 24 : 16;
+          ctx.fillStyle = skin.mane;
+          ctx.globalAlpha = 0.84;
+          ctx.beginPath();
+          ctx.moveTo(px + 4, py);
+          ctx.quadraticCurveTo(px - 6, py - wh - flap, px - 25, py - wh + 9 - flap);
+          ctx.quadraticCurveTo(px - 12, py - 4, px - 8, py + 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        // Scalloped coral sea-fan dorsal ridge
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.arc(px, py - r * 0.6, 5.4, Math.PI, 0);
+        ctx.arc(px + 4, py - r * 0.55, 3.8, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.ellipse(px, py + 1.2, r * 1.08, r * 0.94, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.ellipse(px, py, r * 1.05, r * 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Bioluminescent aqua spot
+        ctx.fillStyle = skin.mane;
+        ctx.beginPath();
+        ctx.arc(px + 1, py - 1.5, Math.max(1.4, r * 0.2), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = skin.belly;
+        ctx.beginPath();
+        ctx.ellipse(px, py + r * 0.44, r * 0.68, r * 0.34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Twin-lobed whale fluke tail
+        if (i === totalSegments - 1) {
+          const flutter = Math.sin(tick * 0.13) * 4.5;
+          ctx.fillStyle = skin.mane;
+          ctx.beginPath();
+          ctx.moveTo(px - 1, py);
+          ctx.quadraticCurveTo(px - 13, py - 15 + flutter, px - 26, py - 11 + flutter);
+          ctx.quadraticCurveTo(px - 16, py + flutter * 0.3, px - 13, py + flutter * 0.2);
+          ctx.quadraticCurveTo(px - 16, py + 4 + flutter * 0.3, px - 26, py + 12 + flutter);
+          ctx.quadraticCurveTo(px - 13, py + 14 + flutter, px - 1, py + 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (shape === 'sphinx') {
+        // Scarab-winged pectoral fins & gilded trapezoidal segments
+        if (i === 1) {
+          const flap = Math.sin(tick * 0.14) * 3.8;
+          ctx.fillStyle = skin.crest;
+          ctx.beginPath();
+          ctx.moveTo(px + 2, py - r * 0.3);
+          ctx.lineTo(px - 22, py - 24 - flap);
+          ctx.lineTo(px - 12, py - 6 - flap * 0.4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = skin.horn;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+        // Trapezoidal chiseled golden plate
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.roundRect(px - r * 0.92, py - r * 0.78 + 1.2, r * 1.84, r * 1.56, 2.5);
+        ctx.fill();
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.roundRect(px - r * 0.9, py - r * 0.78, r * 1.8, r * 1.52, 2.5);
+        ctx.fill();
+        // Lapis stripe band
+        ctx.fillStyle = skin.crest;
+        ctx.fillRect(px - 2.2, py - r * 0.78, 4.4, r * 1.52);
+        // Sun-dot crest
+        ctx.fillStyle = skin.accent ?? '#5be0e8';
+        ctx.beginPath();
+        ctx.arc(px, py - r - 3.2, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        // Lotus spear tail
+        if (i === totalSegments - 1) {
+          const flutter = Math.sin(tick * 0.14) * 3.5;
+          ctx.fillStyle = skin.horn;
+          ctx.beginPath();
+          ctx.moveTo(px - 2, py);
+          ctx.lineTo(px - 15, py - 9 + flutter);
+          ctx.lineTo(px - 26, py + flutter);
+          ctx.lineTo(px - 15, py + 9 + flutter);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = skin.crest;
+          ctx.beginPath();
+          ctx.arc(px - 14, py + flutter * 0.8, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (shape === 'dryad') {
+        // Layered fern-leaf dorsal crest & mossy organic segments
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.moveTo(px - 1, py - r * 0.6);
+        ctx.quadraticCurveTo(px - 7, py - r - 10, px + 3, py - r - 8);
+        ctx.quadraticCurveTo(px + 5, py - r - 1, px - 1, py - r * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.arc(px, py + 1.2, r + 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+        // Tiny golden pollen bud on alternating segments
+        if (i % 2 === 0) {
+          ctx.fillStyle = skin.accent ?? '#ffe680';
+          ctx.beginPath();
+          ctx.arc(px, py - r * 0.25, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = skin.belly;
+        ctx.beginPath();
+        ctx.ellipse(px, py + r * 0.44, r * 0.64, r * 0.34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Twin ivy-leaf vine tail
+        if (i === totalSegments - 1) {
+          const flutter = Math.sin(tick * 0.13) * 4.5;
+          ctx.strokeStyle = skin.horn;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(px - 2, py);
+          ctx.quadraticCurveTo(px - 14, py + flutter, px - 26, py - 2 + flutter);
+          ctx.stroke();
+          ctx.fillStyle = skin.crest;
+          ctx.beginPath();
+          ctx.ellipse(px - 18, py - 6 + flutter, 7, 3.6, -0.5, 0, Math.PI * 2);
+          ctx.ellipse(px - 21, py + 5 + flutter, 7, 3.6, 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (shape === 'nebula') {
+        // Galaxy wings on front segments + translucent ringed stardust orb segments
+        if (i === 1) {
+          const flap = Math.sin(tick * 0.12) * 5;
+          ctx.fillStyle = skin.mane;
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          ctx.moveTo(px + 2, py);
+          ctx.quadraticCurveTo(px - 8, py - 28 - flap, px - 28, py - 18 - flap);
+          ctx.quadraticCurveTo(px - 14, py - 4, px - 8, py + 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        // Subtle tilted planetary ring every other segment
+        if (i % 2 === 0) {
+          ctx.strokeStyle = skin.crest;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(px, py, r * 1.42, r * 0.36, -0.35, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.arc(px, py + 0.8, r + 0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+        // Twinkling star core
+        ctx.fillStyle = skin.accent ?? '#fff5b8';
+        ctx.beginPath();
+        ctx.arc(px + 1, py - 1, Math.max(1.5, r * 0.24), 0, Math.PI * 2);
+        ctx.fill();
+        // Swirling twin comet-ribbon tail
+        if (i === totalSegments - 1) {
+          const flutter = Math.sin(tick * 0.16) * 5.5;
+          this.drawGlow(ctx, px - 20, py + flutter * 0.6, 15, skin.crest, 0.45);
+          ctx.strokeStyle = skin.crest;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(px - 2, py - 1);
+          ctx.quadraticCurveTo(px - 16, py - 12 + flutter, px - 30, py - 4 + flutter);
+          ctx.stroke();
+          ctx.strokeStyle = skin.mane;
+          ctx.beginPath();
+          ctx.moveTo(px - 2, py + 1);
+          ctx.quadraticCurveTo(px - 16, py + 12 - flutter * 0.6, px - 28, py + 5 + flutter);
+          ctx.stroke();
+        }
+      } else if (shape === 'clockwork') {
+        // Rotating micro-cog dorsal crest & riveted brass gear-plate segment
+        const rot = tick * 0.06 + i * 0.6;
+        ctx.save();
+        ctx.translate(px, py - r * 0.82);
+        ctx.rotate(rot);
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+        for (let t = 0; t < 4; t++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.fillRect(-1.2, -6.2, 2.4, 12.4);
+        }
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        // Brass mechanical wing vane on segment 1
+        if (i === 1) {
+          const flap = Math.sin(tick * 0.15) * 3.2;
+          ctx.fillStyle = skin.horn;
+          ctx.beginPath();
+          ctx.moveTo(px + 2, py - 2);
+          ctx.lineTo(px - 18, py - 24 - flap);
+          ctx.lineTo(px - 24, py - 14 - flap);
+          ctx.lineTo(px - 6, py - 1);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.roundRect(px - r * 0.96, py - r * 0.8 + 1.2, r * 1.92, r * 1.6, 3);
+        ctx.fill();
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.roundRect(px - r * 0.92, py - r * 0.78, r * 1.84, r * 1.54, 3);
+        ctx.fill();
+        // Brass corner rivets
+        ctx.fillStyle = skin.belly;
+        ctx.fillRect(px - r * 0.52, py - r * 0.42, 2, 2);
+        ctx.fillRect(px + r * 0.34, py - r * 0.42, 2, 2);
+        ctx.fillRect(px - r * 0.52, py + r * 0.28, 2, 2);
+        ctx.fillRect(px + r * 0.34, py + r * 0.28, 2, 2);
+        // Wind-up key tail tip
+        if (i === totalSegments - 1) {
+          ctx.strokeStyle = skin.horn;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(px - 2, py);
+          ctx.lineTo(px - 13, py);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(px - 17, py - 5, 4.4, 0, Math.PI * 2);
+          ctx.arc(px - 17, py + 5, 4.4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (shape === 'origami') {
+        // Folded polygonal paper-crane wings on front torso
+        if (i === 1) {
+          const flap = Math.sin(tick * 0.16) * 5;
+          ctx.fillStyle = skin.body;
+          ctx.beginPath();
+          ctx.moveTo(px + 4, py);
+          ctx.lineTo(px - 22, py - 26 - flap);
+          ctx.lineTo(px - 12, py - 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = skin.crest;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+        // Crisp faceted folded triangle/kite segment
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.moveTo(px - r * 1.1, py + 1);
+        ctx.lineTo(px - 1, py - r - 6);
+        ctx.lineTo(px + r * 1.1, py + 1);
+        ctx.lineTo(px + 1, py + r * 0.9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.moveTo(px - r * 1.05, py);
+        ctx.lineTo(px - 1, py - r - 5);
+        ctx.lineTo(px + r * 0.25, py + 1);
+        ctx.lineTo(px - 1, py + r * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        // Vermilion fold edge crease
+        ctx.strokeStyle = skin.crest;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px - 1, py - r - 5);
+        ctx.lineTo(px - 1, py + r * 0.85);
+        ctx.stroke();
+        // Dart-folded swallowtail
+        if (i === totalSegments - 1) {
+          const flutter = Math.sin(tick * 0.14) * 3;
+          ctx.fillStyle = skin.body;
+          ctx.beginPath();
+          ctx.moveTo(px - 1, py);
+          ctx.lineTo(px - 26, py - 10 + flutter);
+          ctx.lineTo(px - 16, py + flutter * 0.4);
+          ctx.lineTo(px - 26, py + 10 + flutter);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = skin.crest;
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+        }
+      } else if (shape === 'prismatic') {
+        // Soft opalescent rainbow tint shifting gracefully across every segment
+        const hue = (tick * 1.2 + i * 28) % 360;
+        const prismCol = i < 5 ? `hsl(${hue}, 86%, 76%)` : segColor;
+        const prismDeep = `hsl(${(hue + 28) % 360}, 78%, 62%)`;
+        if (i === 1 || i === 2) {
+          const flap = Math.sin(tick * 0.16 - i * 0.6) * 5;
+          const wh = i === 1 ? 29 : 21;
+          ctx.fillStyle = prismDeep;
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(px + 2, py - 2);
+          ctx.quadraticCurveTo(px - 8, py - wh - flap, px - 28, py - wh + 8 - flap);
+          ctx.quadraticCurveTo(px - 14, py - 6, px - 8, py + 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        // Lotus-diamond gold-trimmed crown dorsal plate
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.moveTo(px, py - r - 9);
+        ctx.lineTo(px + 4.5, py - r * 0.6);
+        ctx.lineTo(px - 4.5, py - r * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.arc(px, py, r + 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = prismCol;
+        ctx.beginPath();
+        ctx.arc(px, py, r - 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(px, py + r * 0.42, r * 0.66, r * 0.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Triple aurora-ribbon tail
+        if (i === totalSegments - 1) {
+          const flutter = Math.sin(tick * 0.15) * 6;
+          for (let t = 0; t < 3; t++) {
+            const off = (t - 1) * 11;
+            ctx.strokeStyle = `hsl(${(hue + t * 55) % 360}, 92%, 74%)`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(px - 2, py + off * 0.2);
+            ctx.quadraticCurveTo(px - 18, py + off + flutter, px - 34, py + off * 0.8 - flutter * 0.5);
+            ctx.stroke();
+          }
+        }
+      } else {
+        // Classic round pearl segment (Vermilion, Jade River, Lotus Dawn, Moonlit Sky)
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.moveTo(px - 4, py - r * 0.6);
+        ctx.lineTo(px - 1, py - r - 5);
+        ctx.lineTo(px + 4, py - r * 0.55);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = skin.bodyShade;
+        ctx.beginPath();
+        ctx.arc(px, py + 1.2, r + 0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = segColor;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = skin.belly;
+        ctx.beginPath();
+        ctx.ellipse(px, py + r * 0.44, r * 0.68, r * 0.38, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (i === totalSegments - 1) {
+          ctx.fillStyle = skin.mane;
+          ctx.beginPath();
+          ctx.moveTo(px - 2, py - r * 0.6);
+          ctx.quadraticCurveTo(px - 18, py - 8 + Math.sin(tick * 0.16) * 5, px - 22, py + Math.sin(tick * 0.14) * 7);
+          ctx.quadraticCurveTo(px - 14, py + 9 + Math.sin(tick * 0.16) * 4, px - 2, py + r * 0.6);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
     }
 
@@ -3821,85 +5341,591 @@ export class DragonRenderer {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    this.drawGlow(ctx, 0, 0, 32, skin.crest, 0.38);
+    this.drawGlow(ctx, 0, 0, shape === 'classic' ? 32 : 40, skin.crest, shape === 'classic' ? 0.38 : 0.46);
 
-    // Swept golden antlers
-    ctx.strokeStyle = skin.horn;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(-2, -10);
-    ctx.quadraticCurveTo(-7, -25, -19, -28);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(4, -10);
-    ctx.quadraticCurveTo(4, -25, -6, -32);
-    ctx.stroke();
-    // Small antler branch
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(1, -21);
-    ctx.lineTo(8, -26);
-    ctx.stroke();
-
-    // Flowing fiery mane puffs
-    ctx.fillStyle = skin.mane;
-    const manePuffs: [number, number, number][] = [
-      [-12, -8, 6.8],
-      [-15, 0, 6.4],
-      [-11, 9, 6.5],
-      [-4, 12, 5.2],
-    ];
-    for (const [mx, my, mr] of manePuffs) {
+    // Special crown halos drawn behind the head for Kirin and Eclipse Sovereign
+    if (shape === 'kirin') {
+      ctx.save();
+      ctx.translate(-3, -2);
+      ctx.rotate(Math.sin(tick * 0.04) * 0.08);
+      ctx.strokeStyle = skin.crest;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.arc(mx, my + Math.sin(tick * 0.14 + my) * 1.4, mr, 0, Math.PI * 2);
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (shape === 'eclipse') {
+      // Glowing solar-eclipse corona disc behind the crown
+      this.drawGlow(ctx, -2, -2, 28, skin.crest, 0.52);
+      ctx.fillStyle = skin.crest;
+      ctx.beginPath();
+      ctx.arc(-2, -2, 18.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = skin.bodyShade;
+      ctx.beginPath();
+      ctx.arc(-3.5, -2.5, 16.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (shape === 'nebula') {
+      // Tilted glowing cosmic halo ring around the neck/crown
+      ctx.save();
+      ctx.translate(-2, -2);
+      ctx.rotate(-0.28 + Math.sin(tick * 0.04) * 0.06);
+      ctx.strokeStyle = skin.crest;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 25, 8.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (shape === 'prismatic') {
+      // Radiant six-rayed star-halo crown behind the head
+      ctx.save();
+      ctx.translate(-2, -2);
+      ctx.rotate(tick * 0.015);
+      this.drawGlow(ctx, 0, 0, 32, '#fff5cc', 0.48);
+      for (let s = 0; s < 6; s++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.fillStyle = `hsl(${(tick * 2 + s * 60) % 360}, 92%, 78%)`;
+        ctx.beginPath();
+        ctx.moveTo(-2.5, 0);
+        ctx.lineTo(0, -26);
+        ctx.lineTo(2.5, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Horns / Crown Plumes by shape
+    if (shape === 'phoenix') {
+      // Three sweeping royal crest feathers
+      const crestCols = [skin.crest, skin.mane, skin.accent ?? skin.belly];
+      for (let f = 0; f < 3; f++) {
+        const sway = Math.sin(tick * 0.14 + f * 0.8) * 2.2;
+        ctx.fillStyle = crestCols[f];
+        ctx.beginPath();
+        ctx.moveTo(0 - f * 2.5, -10 + f * 2);
+        ctx.quadraticCurveTo(-14 - f * 4, -28 + f * 5 + sway, -30 - f * 2, -22 + f * 7 + sway);
+        ctx.quadraticCurveTo(-14, -14 + f * 3, -2, -6 + f * 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Fanned feather collar ruff
+      for (let rIdx = 0; rIdx < 4; rIdx++) {
+        const ang = 2.3 + rIdx * 0.38;
+        ctx.fillStyle = rIdx % 2 === 0 ? skin.mane : skin.crest;
+        ctx.beginPath();
+        ctx.ellipse(
+          Math.cos(ang) * 14,
+          Math.sin(ang) * 13 + 1,
+          8.5,
+          3.4,
+          ang + Math.sin(tick * 0.14 + rIdx) * 0.08,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+    } else if (shape === 'crystal') {
+      // Twin swept glacial crystal crown horns + frosted neck spikes
+      ctx.fillStyle = skin.horn;
+      ctx.beginPath();
+      ctx.moveTo(-4, -9);
+      ctx.lineTo(-22, -33);
+      ctx.lineTo(-8, -16);
+      ctx.lineTo(-1, -36);
+      ctx.lineTo(6, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = skin.mane;
+      for (const [sx, sy, ax, ay] of [
+        [-10, -8, -24, -12],
+        [-11, 0, -25, 2],
+        [-9, 8, -22, 14],
+        [-3, 12, -13, 21],
+      ] as [number, number, number, number][]) {
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 4);
+        ctx.lineTo(ax, ay);
+        ctx.lineTo(sx, sy + 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (shape === 'kirin') {
+      // Tall majestic branching stag-crown antlers
+      ctx.strokeStyle = skin.horn;
+      ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.moveTo(-2, -10);
+      ctx.quadraticCurveTo(-8, -28, -22, -34);
+      ctx.moveTo(-10, -24);
+      ctx.lineTo(-4, -34);
+      ctx.moveTo(4, -10);
+      ctx.quadraticCurveTo(6, -29, -4, -37);
+      ctx.moveTo(3, -24);
+      ctx.lineTo(13, -30);
+      ctx.stroke();
+      // Swirling cloud-scroll teal mane puffs
+      ctx.fillStyle = skin.mane;
+      const kirinMane: [number, number, number][] = [
+        [-13, -9, 7.2],
+        [-17, -1, 6.8],
+        [-12, 9, 6.8],
+        [-4, 13, 5.6],
+      ];
+      for (const [mx, my, mr] of kirinMane) {
+        ctx.beginPath();
+        ctx.arc(mx, my + Math.sin(tick * 0.12 + my) * 1.3, mr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (shape === 'eclipse') {
+      // Swept twin crescent-moon crown horns
+      ctx.fillStyle = skin.horn;
+      ctx.beginPath();
+      ctx.moveTo(-3, -11);
+      ctx.quadraticCurveTo(-18, -28, -26, -18);
+      ctx.quadraticCurveTo(-16, -20, -8, -9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(2, -11);
+      ctx.quadraticCurveTo(0, -34, -14, -38);
+      ctx.quadraticCurveTo(-4, -27, -2, -11);
+      ctx.closePath();
+      ctx.fill();
+      // Cosmic violet flame mane ribbons
+      ctx.fillStyle = skin.mane;
+      for (let m = 0; m < 4; m++) {
+        const my = -8 + m * 6.5;
+        ctx.beginPath();
+        ctx.moveTo(-8, my - 3);
+        ctx.quadraticCurveTo(-20, my - 4 + Math.sin(tick * 0.15 + m) * 2.5, -24, my + 2);
+        ctx.quadraticCurveTo(-15, my + 4, -8, my + 3);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (shape === 'tempest') {
+      // Forked lightning-bolt storm horns & surging cyan mane spikes
+      ctx.strokeStyle = skin.horn;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-2, -10);
+      ctx.lineTo(-10, -22);
+      ctx.lineTo(-4, -24);
+      ctx.lineTo(-18, -36);
+      ctx.moveTo(4, -10);
+      ctx.lineTo(1, -22);
+      ctx.lineTo(-7, -28);
+      ctx.stroke();
+      ctx.fillStyle = skin.mane;
+      for (let m = 0; m < 4; m++) {
+        const my = -8 + m * 6.5;
+        ctx.beginPath();
+        ctx.moveTo(-8, my - 3);
+        ctx.lineTo(-22, my + Math.sin(tick * 0.22 + m) * 2.5);
+        ctx.lineTo(-8, my + 3.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (shape === 'sakura') {
+      // Tall porcelain fox-spirit ears & drifting sakura petal mane
+      for (const [ex, tipX, tipY] of [
+        [-4, -18, -30],
+        [4, -5, -35],
+      ] as [number, number, number][]) {
+        ctx.fillStyle = skin.body;
+        ctx.beginPath();
+        ctx.moveTo(ex - 5, -9);
+        ctx.lineTo(tipX, tipY);
+        ctx.lineTo(ex + 5, -9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = skin.crest;
+        ctx.beginPath();
+        ctx.moveTo(ex - 2.4, -10);
+        ctx.lineTo(tipX + 2, tipY + 6);
+        ctx.lineTo(ex + 2.4, -10);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = skin.mane;
+      for (let p = 0; p < 4; p++) {
+        ctx.beginPath();
+        ctx.ellipse(-13, -7 + p * 6.5, 6.2, 3.8, -0.5 + p * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (shape === 'oni') {
+      // Thick curved bull-oni horns & bristling ember mane
+      ctx.fillStyle = skin.horn;
+      ctx.beginPath();
+      ctx.moveTo(-3, -10);
+      ctx.quadraticCurveTo(-15, -24, -2, -35);
+      ctx.quadraticCurveTo(-3, -24, 5, -11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(4, -9);
+      ctx.quadraticCurveTo(10, -24, 21, -24);
+      ctx.quadraticCurveTo(12, -16, 8, -8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = skin.mane;
+      for (let m = 0; m < 4; m++) {
+        const my = -9 + m * 7;
+        ctx.beginPath();
+        ctx.moveTo(-9, my - 4);
+        ctx.lineTo(-24, my + Math.sin(tick * 0.18 + m) * 2);
+        ctx.lineTo(-9, my + 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (shape === 'leviathan') {
+      // Branching coral-antler crown & flowing seafoam gill ruff
+      ctx.strokeStyle = skin.crest;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(-2, -10);
+      ctx.quadraticCurveTo(-10, -24, -22, -26);
+      ctx.moveTo(-12, -21);
+      ctx.lineTo(-10, -32);
+      ctx.moveTo(3, -10);
+      ctx.quadraticCurveTo(2, -25, -4, -34);
+      ctx.moveTo(1, -22);
+      ctx.lineTo(10, -28);
+      ctx.stroke();
+      ctx.fillStyle = skin.mane;
+      for (let g = 0; g < 3; g++) {
+        const gy = -6 + g * 7;
+        ctx.beginPath();
+        ctx.ellipse(-13, gy, 8.2, 3.2, -0.3 + g * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (shape === 'sphinx') {
+      // Sun-disc uraeus crown & striped lapis-gold pharaoh nemes hood
+      ctx.fillStyle = skin.horn;
+      ctx.beginPath();
+      ctx.arc(0, -24, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = skin.crest;
+      ctx.beginPath();
+      ctx.moveTo(-2, -12);
+      ctx.lineTo(-20, -14);
+      ctx.lineTo(-22, 16);
+      ctx.lineTo(-5, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = skin.horn;
+      ctx.lineWidth = 2;
+      for (let y = -7; y <= 10; y += 6) {
+        ctx.beginPath();
+        ctx.moveTo(-19, y);
+        ctx.lineTo(-7, y + 1);
+        ctx.stroke();
+      }
+    } else if (shape === 'dryad') {
+      // Towering mossy branch antlers with glowing leaf buds
+      ctx.strokeStyle = skin.horn;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(-2, -10);
+      ctx.quadraticCurveTo(-8, -28, -22, -32);
+      ctx.moveTo(-11, -24);
+      ctx.lineTo(-14, -34);
+      ctx.moveTo(4, -10);
+      ctx.quadraticCurveTo(6, -28, -4, -36);
+      ctx.moveTo(3, -24);
+      ctx.lineTo(13, -30);
+      ctx.stroke();
+      ctx.fillStyle = skin.crest;
+      for (const [bx, by] of [
+        [-22, -32],
+        [-14, -34],
+        [-4, -36],
+        [13, -30],
+      ] as [number, number][]) {
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = skin.mane;
+      for (let m = 0; m < 3; m++) {
+        ctx.beginPath();
+        ctx.ellipse(-13, -5 + m * 7, 7, 3.6, -0.35 + m * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (shape === 'nebula') {
+      // Swept celestial tiara horns & shimmering stardust mane
+      ctx.fillStyle = skin.horn;
+      ctx.beginPath();
+      ctx.moveTo(-3, -10);
+      ctx.lineTo(-22, -32);
+      ctx.lineTo(-10, -14);
+      ctx.lineTo(-2, -36);
+      ctx.lineTo(5, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = skin.mane;
+      for (let m = 0; m < 4; m++) {
+        ctx.beginPath();
+        ctx.arc(-13, -8 + m * 6.5 + Math.sin(tick * 0.14 + m) * 1.4, 5.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (shape === 'clockwork') {
+      // Swept brass exhaust-pipe horns & geared copper collar
+      ctx.fillStyle = skin.horn;
+      ctx.beginPath();
+      ctx.moveTo(-4, -10);
+      ctx.lineTo(-20, -28);
+      ctx.lineTo(-14, -31);
+      ctx.lineTo(2, -12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = skin.mane;
+      ctx.beginPath();
+      ctx.arc(-11, 1, 11.5, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.fill();
+      ctx.fillStyle = skin.accent ?? '#ffaa33';
+      ctx.beginPath();
+      ctx.arc(-17, -28, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (shape === 'origami') {
+      // Sharp folded diamond origami crown crest & crisp collar triangle
+      ctx.fillStyle = skin.crest;
+      ctx.beginPath();
+      ctx.moveTo(-2, -10);
+      ctx.lineTo(-18, -32);
+      ctx.lineTo(-6, -15);
+      ctx.lineTo(2, -34);
+      ctx.lineTo(7, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = skin.bodyShade;
+      ctx.beginPath();
+      ctx.moveTo(-8, -10);
+      ctx.lineTo(-22, 0);
+      ctx.lineTo(-8, 12);
+      ctx.closePath();
+      ctx.fill();
+    } else if (shape === 'prismatic') {
+      // Radiant winged crown antlers & iridescent mane puffs
+      ctx.strokeStyle = skin.horn;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-2, -10);
+      ctx.quadraticCurveTo(-10, -28, -24, -30);
+      ctx.moveTo(4, -10);
+      ctx.quadraticCurveTo(6, -30, -8, -38);
+      ctx.stroke();
+      for (let m = 0; m < 4; m++) {
+        ctx.fillStyle = `hsl(${(tick * 2 + m * 65) % 360}, 90%, 78%)`;
+        ctx.beginPath();
+        ctx.arc(-13, -8 + m * 6.5 + Math.sin(tick * 0.14 + m) * 1.4, 5.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Classic antlers & round mane puffs
+      ctx.strokeStyle = skin.horn;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-2, -10);
+      ctx.quadraticCurveTo(-7, -25, -19, -28);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(4, -10);
+      ctx.quadraticCurveTo(4, -25, -6, -32);
+      ctx.stroke();
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(1, -21);
+      ctx.lineTo(8, -26);
+      ctx.stroke();
+
+      ctx.fillStyle = skin.mane;
+      const manePuffs: [number, number, number][] = [
+        [-12, -8, 6.8],
+        [-15, 0, 6.4],
+        [-11, 9, 6.5],
+        [-4, 12, 5.2],
+      ];
+      for (const [mx, my, mr] of manePuffs) {
+        ctx.beginPath();
+        ctx.arc(mx, my + Math.sin(tick * 0.14 + my) * 1.4, mr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Head silhouette & snout sculpted per dragon shape
+    if (shape === 'phoenix') {
+      // Tapered avian crest skull & crisp hooked beak-snout
+      ctx.fillStyle = skin.bodyShade;
+      ctx.beginPath();
+      ctx.ellipse(0, 1.2, 13.8, 12.2, -0.05, 0, Math.PI * 2);
+      ctx.moveTo(6, -5);
+      ctx.quadraticCurveTo(22, -2, 26, 6);
+      ctx.quadraticCurveTo(18, 11, 4, 11);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = skin.body;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 13.4, 11.8, -0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = skin.crest;
+      ctx.beginPath();
+      ctx.moveTo(10, -3.5);
+      ctx.quadraticCurveTo(23, -1, 26.5, 5.5);
+      ctx.quadraticCurveTo(19, 9.5, 8, 8.2);
+      ctx.closePath();
+      ctx.fill();
+    } else if (shape === 'crystal') {
+      // Sleek angular wyrm head & faceted snout
+      ctx.fillStyle = skin.bodyShade;
+      ctx.beginPath();
+      ctx.moveTo(-14, -5);
+      ctx.lineTo(0, -13);
+      ctx.lineTo(25, 2.5);
+      ctx.lineTo(19, 12);
+      ctx.lineTo(-9, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = skin.body;
+      ctx.beginPath();
+      ctx.moveTo(-13.5, -5.8);
+      ctx.lineTo(0, -13.8);
+      ctx.lineTo(24.5, 1.2);
+      ctx.lineTo(18, 10.2);
+      ctx.lineTo(-9, 10.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = skin.belly;
+      ctx.beginPath();
+      ctx.moveTo(2, 6);
+      ctx.lineTo(20, 4.5);
+      ctx.lineTo(16, 10.2);
+      ctx.lineTo(2, 10);
+      ctx.closePath();
+      ctx.fill();
+    } else if (shape === 'eclipse') {
+      // Sculpted obsidian dragon head with radiant gold edge trim
+      ctx.fillStyle = skin.crest;
+      ctx.beginPath();
+      ctx.arc(0, 0, 14.8, 0, Math.PI * 2);
+      ctx.moveTo(6, -6);
+      ctx.lineTo(24.5, 2.5);
+      ctx.lineTo(19, 11.2);
+      ctx.lineTo(4, 11.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = skin.body;
+      ctx.beginPath();
+      ctx.arc(0, 0, 13.4, 0, Math.PI * 2);
+      ctx.moveTo(6, -4.8);
+      ctx.lineTo(23, 2.5);
+      ctx.lineTo(18, 9.8);
+      ctx.lineTo(4, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = skin.belly;
+      ctx.beginPath();
+      ctx.ellipse(12, 8.8, 6.2, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (shape === 'origami' || shape === 'tempest' || shape === 'oni') {
+      // Angular sculpted skull & jaw for origami, tempest, and oni
+      ctx.fillStyle = shape === 'oni' ? skin.crest : skin.bodyShade;
+      ctx.beginPath();
+      ctx.moveTo(-13, -6);
+      ctx.lineTo(1, -13);
+      ctx.lineTo(24.5, 2.5);
+      ctx.lineTo(18, 11.5);
+      ctx.lineTo(-9, 11.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = skin.body;
+      ctx.beginPath();
+      ctx.moveTo(-12.5, -5.5);
+      ctx.lineTo(1, -12.5);
+      ctx.lineTo(23.5, 1.5);
+      ctx.lineTo(17, 10);
+      ctx.lineTo(-8.5, 10);
+      ctx.closePath();
+      ctx.fill();
+      if (shape === 'oni') {
+        // Curved ivory lower tusk
+        ctx.fillStyle = skin.horn;
+        ctx.beginPath();
+        ctx.moveTo(14, 9);
+        ctx.lineTo(19, 2);
+        ctx.lineTo(18, 10.5);
+        ctx.closePath();
+        ctx.fill();
+      } else if (shape === 'origami') {
+        ctx.strokeStyle = skin.crest;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-12.5, -5.5);
+        ctx.lineTo(23.5, 1.5);
+        ctx.stroke();
+      }
+    } else {
+      // Classic & Kirin cranium & rounded snout
+      ctx.fillStyle = skin.bodyShade;
+      ctx.beginPath();
+      ctx.arc(0, 1.4, 14.2, 0, Math.PI * 2);
+      ctx.moveTo(13 + Math.cos(0.05) * 10, 4.4 + Math.sin(0.05) * 10);
+      ctx.ellipse(13, 4.4, 10, 8.2, 0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = skin.body;
+      ctx.beginPath();
+      ctx.arc(0, 0, 13.8, 0, Math.PI * 2);
+      ctx.moveTo(13 + Math.cos(0.05) * 9.6, 3.2 + Math.sin(0.05) * 9.6);
+      ctx.ellipse(13, 3.2, 9.6, 8, 0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = skin.belly;
+      ctx.beginPath();
+      ctx.ellipse(12, 9.2, 6.4, 3.4, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Cranium & snout with crisp darker underside
-    ctx.fillStyle = skin.bodyShade;
-    ctx.beginPath();
-    ctx.arc(0, 1.4, 14.2, 0, Math.PI * 2);
-    ctx.moveTo(13 + Math.cos(0.05) * 10, 4.4 + Math.sin(0.05) * 10);
-    ctx.ellipse(13, 4.4, 10, 8.2, 0.05, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = skin.body;
-    ctx.beginPath();
-    ctx.arc(0, 0, 13.8, 0, Math.PI * 2);
-    ctx.moveTo(13 + Math.cos(0.05) * 9.6, 3.2 + Math.sin(0.05) * 9.6);
-    ctx.ellipse(13, 3.2, 9.6, 8, 0.05, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Jaw / golden beard plate
-    ctx.fillStyle = skin.belly;
-    ctx.beginPath();
-    ctx.ellipse(12, 9.2, 6.4, 3.4, 0, 0, Math.PI * 2);
-    ctx.fill();
-
     // Brow ridge
     ctx.strokeStyle = skin.crest;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = shape === 'classic' ? 2.4 : 2.6;
     ctx.beginPath();
     ctx.moveTo(-2, -9.5);
-    ctx.quadraticCurveTo(4, -12, 9, -7.8);
+    ctx.quadraticCurveTo(4, shape === 'crystal' ? -13.5 : -12, 9.5, -7.8);
     ctx.stroke();
 
-    // Expressive eye (blinks gently)
+    // Expressive eye (custom luminous iris for mythic shapes, gentle blink for all)
     const isBlinking = this.blinkFrame > 0;
     if (isBlinking) {
-      ctx.strokeStyle = '#1b1030';
+      ctx.strokeStyle = shape === 'eclipse' ? skin.crest : '#1b1030';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-0.5, -4.2);
       ctx.lineTo(7.5, -4.2);
       ctx.stroke();
+    } else if (shape === 'eclipse' || shape === 'tempest' || shape === 'oni' || shape === 'clockwork') {
+      ctx.fillStyle = shape === 'clockwork' ? (skin.accent ?? '#ffaa33') : skin.crest;
+      ctx.beginPath();
+      ctx.ellipse(4, -4.2, 5.2, 3.4, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      if (shape !== 'clockwork') {
+        ctx.fillStyle = '#140c29';
+        ctx.beginPath();
+        ctx.ellipse(5, -4.2, 1.5, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#fff8dc';
+      ctx.beginPath();
+      ctx.arc(6.2, -5.2, 0.9, 0, Math.PI * 2);
+      ctx.fill();
     } else {
-      ctx.fillStyle = '#fff';
+      ctx.fillStyle = shape === 'phoenix' ? '#fff7d4' : '#fff';
       ctx.beginPath();
       ctx.arc(3.5, -4.4, 4.9, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#1b1030';
+      ctx.fillStyle = shape === 'crystal' ? '#124070' : shape === 'kirin' ? '#1d5c50' : '#1b1030';
       ctx.beginPath();
       ctx.arc(5, -4.4, 2.35, 0, Math.PI * 2);
       ctx.fill();
@@ -3910,23 +5936,27 @@ export class DragonRenderer {
     }
 
     // Nostril
-    ctx.fillStyle = '#2a0f18';
-    ctx.beginPath();
-    ctx.arc(19.5, 0.4, 1.7, 0, Math.PI * 2);
-    ctx.fill();
+    if (shape !== 'phoenix') {
+      ctx.fillStyle = shape === 'eclipse' ? skin.crest : '#2a0f18';
+      ctx.beginPath();
+      ctx.arc(19.5, 0.4, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-    // Long animated silk whiskers
-    ctx.strokeStyle = skin.belly;
-    ctx.lineWidth = 1.7;
-    ctx.beginPath();
-    ctx.moveTo(18, 5.2);
-    ctx.quadraticCurveTo(32, 1.5 + Math.sin(tick * 0.1) * 5, 25, 19);
-    ctx.stroke();
+    // Long animated silk whiskers (skipped on phoenix's beak for crisp avian silhouette)
+    if (shape !== 'phoenix') {
+      ctx.strokeStyle = shape === 'eclipse' ? skin.crest : skin.belly;
+      ctx.lineWidth = shape === 'kirin' ? 2 : 1.7;
+      ctx.beginPath();
+      ctx.moveTo(18, 5.2);
+      ctx.quadraticCurveTo(32, 1.5 + Math.sin(tick * 0.1) * 5, 25, 19);
+      ctx.stroke();
 
-    ctx.beginPath();
-    ctx.moveTo(15, 8.2);
-    ctx.quadraticCurveTo(21, 22, 6, 24 + Math.sin(tick * 0.1 + 1) * 4);
-    ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(15, 8.2);
+      ctx.quadraticCurveTo(21, 22, 6, 24 + Math.sin(tick * 0.1 + 1) * 4);
+      ctx.stroke();
+    }
 
     ctx.restore();
   }
